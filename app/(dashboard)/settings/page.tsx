@@ -4,7 +4,7 @@ import {
   Settings, Building, Users, Shield, Globe, Database, Plus, CheckCircle2,
   X, Key, Lock, Download, UploadCloud, RefreshCw, KeyRound, Clock,
   AlertCircle, XCircle, Search, Edit3, Trash2, ShieldAlert, Sparkles, Filter,
-  Eye, EyeOff, Check, ExternalLink, ShieldCheck
+  Eye, EyeOff, Check, ExternalLink, ShieldCheck, Send
 } from 'lucide-react';
 import {
   fetchCompanyProfile, updateCompanyProfile, fetchUsers, createUser,
@@ -15,6 +15,7 @@ import {
 } from '@/lib/api';
 import { Card } from '@/components/ui/card';
 import { FinanceSettingsCard } from '@/components/features/finance/garage-and-settings';
+import { SmsConfiguration } from '@/components/features/settings/sms-configuration';
 import { StorageUsageCard } from '@/components/features/files/storage-usage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -939,6 +940,9 @@ export default function SettingsPage() {
           <TabsTrigger value="security" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <Database size={14} /> Backup & Security
           </TabsTrigger>
+          <TabsTrigger value="notifications" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Send size={14} /> Notification Settings
+          </TabsTrigger>
         </TabsList>
 
         {/* ─── TAB 1: COMPANY PROFILE ────────────────────────────────────────── */}
@@ -1572,6 +1576,10 @@ export default function SettingsPage() {
         </TabsContent>
 
         {/* ─── TAB 5: BACKUP & DATABASE SNAPSHOT ─────────────────────────────── */}
+        <TabsContent value="notifications" className="mt-5 space-y-6">
+          <SmsConfiguration toast={showToast} />
+        </TabsContent>
+
         <TabsContent value="security" className="mt-5 space-y-6">
           <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl">
             <h3 className="text-base font-bold text-slate-900 mb-1">Production Database Snapshot & Backup</h3>

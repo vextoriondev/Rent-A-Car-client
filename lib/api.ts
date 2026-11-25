@@ -733,3 +733,23 @@ export async function downloadDatabaseBackup(orgId: number = 1) {
 }
 
 
+
+// SMS (Alpha SMS, test-only phase). The API key is write-only: the server never sends it back.
+export async function fetchSmsConfig(orgId: number = 1) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms`);
+}
+export async function saveSmsConfig(orgId: number = 1, data: { api_key?: string; test_recipient: string; test_mode: boolean }) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms`, { method: 'PUT', body: JSON.stringify(data) });
+}
+export async function checkSmsConnection(orgId: number = 1) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/check`, { method: 'POST' });
+}
+export async function sendTestSms(orgId: number = 1) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/test`, { method: 'POST' });
+}
+export async function fetchSmsHistory(orgId: number = 1) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/history`);
+}
+export async function refreshSmsStatus(orgId: number = 1, id: number) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/history/${id}/refresh`, { method: 'POST' });
+}
