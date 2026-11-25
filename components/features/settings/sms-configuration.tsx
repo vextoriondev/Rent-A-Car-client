@@ -1,48 +1,40 @@
 "use client";
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, RefreshCw, Send, Save, PlugZap } from 'lucide-react';
+import { Eye, EyeOff, Send, Save, PlugZap, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  fetchSmsConfig, saveSmsConfig, checkSmsConnection, sendTestSms, fetchSmsHistory, refreshSmsStatus,
-} from '@/lib/api';
+import { fetchSmsConfig, saveSmsConfig, checkSmsConnection, sendTestSms } from '@/lib/api';
+import type { SmsConfig } from './sms-types';
+import { SmsTemplates } from './sms-templates';
+import { SmsHistory } from './sms-history';
 
-interface SmsConfig {
-  provider: string; keyConfigured: boolean; keySource: 'environment' | 'database' | 'none';
-  testRecipient: string; testMode: boolean; maxRequests: number; requestsUsed: number; remaining: number;
-  connection: { status: 'not_checked' | 'connected' | 'failed'; checkedAt: string | null; message: string };
-}
-interface SmsRow {
-  id: number; createdAt: string; event: string; dutyId: string; recipient: string; message: string; state: string;
-  requestId: string; apiMsg: string; apiResponse: string; error: string; deliveryState: string; deliveryRaw: string;
-}
-
-// What the system knows is kept apart from what the provider has confirmed: "submitted" never means "delivered".
-function statusOf(r: SmsRow): { label: string; cls: string } {
-  if (r.state === 'skipped') return { label: 'Not sent', cls: 'bg-slate-100 text-slate-700' };
-  if (r.state === 'rejected') return { label: 'Failed', cls: 'bg-red-100 text-red-700' };
-  if (r.state === 'queued') return { label: 'Sending…', cls: 'bg-amber-100 text-amber-800' };
-  if (r.deliveryState === 'delivered') return { label: 'Delivered', cls: 'bg-emerald-100 text-emerald-700' };
-  if (r.deliveryState === 'failed') return { label: 'Delivery failed', cls: 'bg-red-100 text-red-700' };
-  if (r.deliveryState === 'sent') return { label: 'Request submitted · handed to carrier, not confirmed delivered', cls: 'bg-blue-100 text-blue-700' };
-  return { label: 'Request submitted · delivery status unknown', cls: 'bg-amber-100 text-amber-800' };
-}
+const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
+  { id: 'disabled', title: 'Disabled', text: 'No SMS is sent. Events are only recorded in the history as "not sent".' },
+  { id: 'test', title: 'Test Mode', text: 'Every message is redirected to the test number below. Real client and driver numbers are never used. Limited to the request cap.' },
+  { id: 'live', title: 'Live Recipient Mode', text: 'Clients and drivers receive their own messages on their registered numbers. Off by default; needs server unlock and admin confirmation.' },
+];
 
 export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: (m: string) => void }) {
   const [cfg, setCfg] = useState<SmsConfig | null>(null);
-  const [rows, setRows] = useState<SmsRow[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [senderId, setSenderId] = useState('');
   const [recipient, setRecipient] = useState('');
-  const [testMode, setTestMode] = useState(true);
+  const [enabled, setEnabled] = useState(false);
+  const [mode, setMode] = useState<SmsConfig['mode']>('disabled');
+  const [notifyClient, setNotifyClient] = useState(true);
+  const [notifyDriver, setNotifyDriver] = useState(true);
+  const [confirmLive, setConfirmLive] = useState('');
   const [busy, setBusy] = useState('');
+  const [historyKey, setHistoryKey] = useState(0);
 
+  const apply = (c: SmsConfig) => {
+    setCfg(c); setSenderId(c.senderId); setRecipient(c.testRecipient || ''); setEnabled(c.enabled); setMode(c.mode);
+    setNotifyClient(c.notifyClientBooking); setNotifyDriver(c.notifyDriverAssignment); setConfirmLive('');
+  };
   const load = useCallback(async () => {
-    try {
-      const [c, h] = await Promise.all([fetchSmsConfig(orgId), fetchSmsHistory(orgId)]);
-      setCfg(c); setRows(h); setRecipient(c.testRecipient || ''); setTestMode(c.testMode);
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not load SMS settings'); }
+    try { apply(await fetchSmsConfig(orgId)); } catch (e) { toast(e instanceof Error ? e.message : 'Could not load SMS settings'); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId]);
   useEffect(() => { load(); }, [load]);
@@ -54,18 +46,19 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
 
   if (!cfg) return <Card className="p-6 text-xs text-slate-500">Loading SMS settings…</Card>;
   const conn = cfg.connection;
+  const goingLive = mode === 'live' && cfg.mode !== 'live';
 
   return (
     <div className="space-y-6">
       <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl space-y-5">
         <div>
-          <h3 className="text-base font-bold text-slate-900">SMS Configuration</h3>
-          <p className="text-xs text-slate-500">Notification Settings · test phase: one SMS is sent to the test number below when a new duty is created. Nothing is ever sent to clients, owners or drivers.</p>
+          <h3 className="text-base font-bold text-slate-900">SMS Provider Configuration</h3>
+          <p className="text-xs text-slate-500">Notification Settings · client booking confirmations and driver duty assignments are sent through Alpha SMS.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs font-semibold text-slate-600">SMS Provider</label>
+            <label className="text-xs font-semibold text-slate-600">Provider</label>
             <Input value="Alpha SMS" disabled className="mt-1" />
           </div>
           <div>
@@ -82,25 +75,22 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">The key is stored on the server only and is never shown again after saving.</p>
+            <p className="text-[11px] text-slate-500 mt-1">Stored encrypted on the server; never shown again after saving.</p>
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-600">Test Recipient Mobile Number</label>
-            <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="01XXXXXXXXX" inputMode="tel" className="mt-1" />
+            <label className="text-xs font-semibold text-slate-600">Sender ID (optional)</label>
+            <Input value={senderId} onChange={(e) => setSenderId(e.target.value)} placeholder="Leave empty unless Alpha approved one" className="mt-1" maxLength={20} />
+            <p className="text-[11px] text-slate-500 mt-1">Only an approved Sender ID works; empty means none is sent.</p>
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-600">Test Mode</label>
+            <label className="text-xs font-semibold text-slate-600">SMS Notifications (master switch)</label>
             <label className="mt-2 flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} /> ON — sends only to the test recipient
+              <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> {enabled ? 'ON' : 'OFF'} — when off, nothing is ever sent
             </label>
-            {!testMode && <p className="text-[11px] text-red-600 mt-1">With Test Mode off the server blocks all sending in this phase.</p>}
           </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Maximum SMS API requests</div><div className="text-lg font-bold">{cfg.maxRequests}</div></div>
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Requests used</div><div className="text-lg font-bold">{cfg.requestsUsed}/{cfg.maxRequests}</div></div>
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Remaining</div><div className="text-lg font-bold">{cfg.remaining}</div></div>
           <div className="rounded-lg bg-slate-50 p-3">
             <div className="text-slate-500">Connection status</div>
             <div className={`text-sm font-bold ${conn.status === 'connected' ? 'text-emerald-600' : conn.status === 'failed' ? 'text-red-600' : 'text-slate-600'}`}>
@@ -108,60 +98,81 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
             </div>
             {conn.message && <div className="text-[11px] text-slate-500">{conn.message}</div>}
           </div>
+          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Available SMS balance</div><div className="text-lg font-bold">{cfg.balance || '—'}</div><div className="text-[11px] text-slate-500">from Alpha, after Check Connection</div></div>
+          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Test requests used</div><div className="text-lg font-bold">{cfg.requestsUsed}/{cfg.maxRequests}</div></div>
+          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Test requests remaining</div><div className="text-lg font-bold">{cfg.remaining}</div></div>
+        </div>
+      </Card>
+
+      <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl space-y-5">
+        <h3 className="text-base font-bold text-slate-900">Notification Controls</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3">
+            <input type="checkbox" className="mt-0.5" checked={notifyClient} onChange={(e) => setNotifyClient(e.target.checked)} />
+            <span><b>Client Booking Confirmation</b><br /><span className="text-slate-500">Sent to the client when a new booking is confirmed.</span></span>
+          </label>
+          <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3">
+            <input type="checkbox" className="mt-0.5" checked={notifyDriver} onChange={(e) => setNotifyDriver(e.target.checked)} />
+            <span><b>Driver Duty Assignment</b><br /><span className="text-slate-500">Sent to a driver when they are newly assigned to a duty (including replacing another driver).</span></span>
+          </label>
+        </div>
+
+        <div>
+          <h4 className="text-sm font-bold text-slate-900 mb-2">Sending Mode</h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {MODES.map((m) => {
+              const locked = m.id === 'live' && !cfg.liveAllowedByServer;
+              return (
+                <label key={m.id} className={`rounded-lg border p-3 text-xs cursor-pointer ${mode === m.id ? (m.id === 'live' ? 'border-red-400 bg-red-50' : 'border-blue-400 bg-blue-50') : 'border-slate-200'} ${locked ? 'opacity-60 cursor-not-allowed' : ''}`}>
+                  <span className="flex items-center gap-2 font-bold">
+                    <input type="radio" name="sms-mode" disabled={locked} checked={mode === m.id} onChange={() => setMode(m.id)} />
+                    {m.title}{cfg.mode === m.id && <span className="text-[10px] font-semibold text-slate-500">(current)</span>}
+                  </span>
+                  <span className="block text-slate-600 mt-1">{m.text}</span>
+                  {locked && <span className="block text-red-600 mt-1">Locked on this server. Live sending cannot be switched on until the server owner unlocks it.</span>}
+                </label>
+              );
+            })}
+          </div>
+          {mode === 'test' && (
+            <div className="mt-3 max-w-md">
+              <label className="text-xs font-semibold text-slate-600">Test Recipient Mobile Number</label>
+              <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="01XXXXXXXXX" inputMode="tel" className="mt-1" />
+              <p className="text-[11px] text-slate-500 mt-1">All messages go here. The request counter is never reset by changing settings.</p>
+            </div>
+          )}
+          {goingLive && (
+            <div className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-xs space-y-2">
+              <div className="flex items-center gap-2 font-bold text-red-700"><ShieldAlert size={14} /> Real clients and drivers will receive SMS</div>
+              <p className="text-red-700">Type <b>{cfg.livePhrase}</b> to confirm. Only a Super Admin can do this.</p>
+              <Input value={confirmLive} onChange={(e) => setConfirmLive(e.target.value)} placeholder={cfg.livePhrase} />
+            </div>
+          )}
+          <p className="text-[11px] text-slate-500 mt-2">
+            Effective right now: <b>{cfg.effectiveMode === 'disabled' ? 'nothing is sent' : cfg.effectiveMode === 'test' ? 'test mode (your test number only)' : 'LIVE to registered numbers'}</b>.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button disabled={!!busy} onClick={() => run('save', async () => {
-            const c = await saveSmsConfig(orgId, { api_key: apiKey, test_recipient: recipient, test_mode: testMode });
-            setCfg(c); setApiKey(''); setRecipient(c.testRecipient || ''); toast('✓ SMS configuration saved');
+            const c = await saveSmsConfig(orgId, {
+              api_key: apiKey, sender_id: senderId, test_recipient: recipient, enabled, mode,
+              notify_client_booking: notifyClient, notify_driver_assignment: notifyDriver, confirm_live: confirmLive,
+            });
+            apply(c); setApiKey(''); toast('✓ SMS configuration saved');
           })}><Save size={14} className="mr-1" />{busy === 'save' ? 'Saving…' : 'Save Configuration'}</Button>
           <Button variant="outline" disabled={!!busy || !cfg.keyConfigured} onClick={() => run('check', async () => {
-            setCfg(await checkSmsConnection(orgId)); toast('Connection checked (no SMS sent)');
+            apply(await checkSmsConnection(orgId)); toast('Connection checked (no SMS sent)');
           })}><PlugZap size={14} className="mr-1" />{busy === 'check' ? 'Checking…' : 'Check Connection'}</Button>
-          <Button variant="outline" disabled={!!busy || cfg.remaining === 0 || !cfg.testRecipient || !cfg.keyConfigured} onClick={() => {
+          <Button variant="outline" disabled={!!busy || cfg.mode !== 'test' || !cfg.enabled || cfg.remaining === 0 || !cfg.testRecipient || !cfg.keyConfigured} onClick={() => {
             if (!window.confirm(`Send one test SMS to ${cfg.testRecipient}? This uses 1 of your ${cfg.remaining} remaining requests.`)) return;
-            run('test', async () => { await sendTestSms(orgId); await load(); toast('Test SMS request submitted — see history for its status'); });
+            run('test', async () => { await sendTestSms(orgId); await load(); setHistoryKey((k) => k + 1); toast('Test SMS request submitted — see history for its status'); });
           }}><Send size={14} className="mr-1" />{busy === 'test' ? 'Sending…' : 'Send Test SMS'}</Button>
         </div>
       </Card>
 
-      <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-slate-900">SMS History</h3>
-          <Button variant="outline" size="sm" onClick={() => load()}><RefreshCw size={13} className="mr-1" />Reload</Button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead><tr className="text-slate-500 border-b">
-              <th className="py-2 pr-3">Date / time</th><th className="pr-3">Duty</th><th className="pr-3">Recipient</th><th className="pr-3">Message</th>
-              <th className="pr-3">Alpha request ID</th><th className="pr-3">API response</th><th className="pr-3">Status</th><th className="pr-3">Error</th><th />
-            </tr></thead>
-            <tbody>
-              {rows.length === 0 && <tr><td colSpan={9} className="py-6 text-center text-slate-400">No SMS requests yet.</td></tr>}
-              {rows.map((r) => {
-                const s = statusOf(r);
-                return (
-                  <tr key={r.id} className="border-b align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap">{new Date(r.createdAt).toLocaleString()}</td>
-                    <td className="pr-3">{r.dutyId || (r.event === 'test' ? 'Test SMS' : '—')}</td>
-                    <td className="pr-3">{r.recipient || '—'}</td>
-                    <td className="pr-3 max-w-xs">{r.message}</td>
-                    <td className="pr-3">{r.requestId || '—'}</td>
-                    <td className="pr-3 max-w-[14rem] break-words">{r.apiMsg || '—'}</td>
-                    <td className="pr-3"><span className={`inline-block rounded px-2 py-0.5 ${s.cls}`}>{s.label}</span>{r.deliveryRaw && <div className="text-[11px] text-slate-500">Provider: {r.deliveryRaw}</div>}</td>
-                    <td className="pr-3 text-red-600 max-w-[14rem] break-words">{r.error || ''}</td>
-                    <td>{r.requestId && (
-                      <Button variant="outline" size="sm" disabled={!!busy} onClick={() => run('r' + r.id, async () => {
-                        const u = await refreshSmsStatus(orgId, r.id); setRows((p) => p.map((x) => (x.id === r.id ? u : x)));
-                      })}>Check delivery</Button>
-                    )}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <SmsTemplates orgId={orgId} cfg={cfg} onSaved={apply} toast={toast} />
+      <SmsHistory orgId={orgId} reloadKey={historyKey} toast={toast} />
     </div>
   );
 }

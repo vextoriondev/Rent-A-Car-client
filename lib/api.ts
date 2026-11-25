@@ -738,8 +738,11 @@ export async function downloadDatabaseBackup(orgId: number = 1) {
 export async function fetchSmsConfig(orgId: number = 1) {
   return apiRequest(`/orgs/${orgId}/tasin-settings/sms`);
 }
-export async function saveSmsConfig(orgId: number = 1, data: { api_key?: string; test_recipient: string; test_mode: boolean }) {
+export async function saveSmsConfig(orgId: number = 1, data: Record<string, unknown>) {
   return apiRequest(`/orgs/${orgId}/tasin-settings/sms`, { method: 'PUT', body: JSON.stringify(data) });
+}
+export async function previewSmsTemplate(orgId: number = 1, kind: 'client' | 'driver', template: string) {
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/preview`, { method: 'POST', body: JSON.stringify({ kind, template }) });
 }
 export async function checkSmsConnection(orgId: number = 1) {
   return apiRequest(`/orgs/${orgId}/tasin-settings/sms/check`, { method: 'POST' });
@@ -747,8 +750,9 @@ export async function checkSmsConnection(orgId: number = 1) {
 export async function sendTestSms(orgId: number = 1) {
   return apiRequest(`/orgs/${orgId}/tasin-settings/sms/test`, { method: 'POST' });
 }
-export async function fetchSmsHistory(orgId: number = 1) {
-  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/history`);
+export async function fetchSmsHistory(orgId: number = 1, filters: Record<string, string> = {}) {
+  const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  return apiRequest(`/orgs/${orgId}/tasin-settings/sms/history${qs ? `?${qs}` : ''}`);
 }
 export async function refreshSmsStatus(orgId: number = 1, id: number) {
   return apiRequest(`/orgs/${orgId}/tasin-settings/sms/history/${id}/refresh`, { method: 'POST' });
