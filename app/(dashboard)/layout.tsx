@@ -32,6 +32,7 @@ import {
 import {RentflowStoreProvider,useRentflowStore} from '@/lib/store-context';
 import {useBackendStatus} from '@/lib/use-backend-status';
 import {SourceDrawer} from '@/components/shared/source-drawer';
+import {PaymentNotifyStatus} from '@/components/features/notify/payment-notify';
 import {RecordEntryDialog} from '@/components/features/entries/record-entry-dialog';
 import {NewAgreementDialog} from '@/components/features/agreements/new-agreement-dialog';
 import {LoadingState} from '@/components/shared/loading-state';
@@ -47,6 +48,7 @@ export default function DashboardLayout({children}:{children:React.ReactNode}){
     <Suspense fallback={<div className="app-shell"><div className="main-shell"><main className="content"><LoadingState/></main></div></div>}>
       <RentflowStoreProvider>
         <DashboardShell>{children}</DashboardShell>
+        <PaymentNotifyStatus />
       </RentflowStoreProvider>
     </Suspense>
   );

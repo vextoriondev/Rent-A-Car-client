@@ -90,6 +90,7 @@ export default function MaintenancePage(){
   const [newGarage, setNewGarage] = useState({
     name: '',
     contact_person: '',
+    email: '',
     mobile: '',
     address: 'Dhaka',
     garage_type: 'General',
@@ -244,7 +245,7 @@ export default function MaintenancePage(){
       await createGarage(1, newGarage);
       loadData();
       setAddGarageOpen(false);
-      setNewGarage({ name: '', contact_person: '', mobile: '', address: 'Dhaka', garage_type: 'General', status: 'Active' });
+      setNewGarage({ name: '', contact_person: '', mobile: '', email: '', address: 'Dhaka', garage_type: 'General', status: 'Active' });
       showToast(`Garage ${newGarage.name} registered successfully`);
     } catch {
       showToast('Error registering garage');
@@ -1064,6 +1065,10 @@ export default function MaintenancePage(){
             <label>
               <span className="field-label">Contact Person</span>
               <Input placeholder="Mechanic / Owner Name" value={newGarage.contact_person} onChange={e => setNewGarage(g => ({ ...g, contact_person: e.target.value }))}/>
+            </label>
+            <label>
+              <span className="field-label">Email (optional, for payment notifications)</span>
+              <Input type="email" placeholder="accounts@garage.com" value={newGarage.email} onChange={e => setNewGarage(g => ({ ...g, email: e.target.value }))}/>
             </label>
 
             <label>

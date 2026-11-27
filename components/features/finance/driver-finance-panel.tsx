@@ -1,6 +1,8 @@
 "use client";
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
+import {CombinedPaymentDialog} from '@/components/features/notify/combined-payment-dialog';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Printer, Wallet, HandCoins, Fuel, Landmark} from 'lucide-react';
+import {Printer, Wallet, HandCoins, Fuel, Landmark, Layers} from 'lucide-react';
 import {fetchDriverFinance, issueDriverAdvance, issueDriverFuelGas, payDriverSalary, reverseSalaryPayment} from '@/lib/finance-api';
 import {fetchVehicles} from '@/lib/api';
 import {Field, FormDialog, HistoryTable, Input, MethodSelect, NativeSelect, Stat, errText, taka, thisMonth, todayISO, useIdemKey} from './common';
@@ -16,7 +18,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
   const [err, setErr] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [dlg, setDlg] = useState<'' | 'advance' | 'fuel' | 'salary' | 'opening'>('');
+  const [dlg, setDlg] = useState<'' | 'advance' | 'fuel' | 'salary' | 'opening' | 'combined'>('');
   const [toast, setToast] = useState('');
 
   const latest = useRef(0);
@@ -64,6 +66,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
           <button className="btn-reset" onClick={() => setDlg('advance')}><HandCoins size={14} /> Issue advance</button>
           <button className="btn-reset" onClick={() => setDlg('fuel')}><Fuel size={14} /> Fuel/Gas money</button>
           <button className="btn-reset" onClick={() => setDlg('opening')}><Landmark size={14} /> Previous due</button>
+          <button className="btn-reset" onClick={() => setDlg('combined')}><Layers size={14} /> Combined payment</button>
           <button className="btn-primary-blue" style={{height: 34, padding: '0 14px', borderRadius: 8}} onClick={() => setDlg('salary')}><Wallet size={14} /> Pay salary</button>
         </div>
       </div>
@@ -115,6 +118,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
 
       <AdvanceDialog open={dlg === 'advance'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Advance recorded')} />
       <FuelDialog open={dlg === 'fuel'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Fuel/Gas money recorded')} />
+      <CombinedPaymentDialog open={dlg === 'combined'} onOpenChange={o => !o && setDlg('')} role="driver" partyId={driverId} partyName={driverName} onDone={() => done('Combined payment recorded')} />
       {s && <SalaryDialog open={dlg === 'salary'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} summary={s} onDone={() => done('Salary payment recorded')} />}
       <OpeningBalanceDialog open={dlg === 'opening'} onOpenChange={o => !o && setDlg('')} partyId={driverId} partyName={driverName} kind="driver" onDone={() => done('Previous due recorded')} />
     </Card>
@@ -133,6 +137,7 @@ function AdvanceDialog({open, onOpenChange, driverId, driverName, onDone}: {open
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
+      <NotifyPreview role="driver" id={open ? driverId : null} />
     </FormDialog>
   );
 }
@@ -155,6 +160,7 @@ function FuelDialog({open, onOpenChange, driverId, driverName, onDone}: {open: b
       <Field label="Vehicle (optional)"><NativeSelect value={vehicle} onChange={setVehicle}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</NativeSelect></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Reason / description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
+      <NotifyPreview role="driver" id={open ? driverId : null} />
     </FormDialog>
   );
 }
@@ -214,6 +220,7 @@ function SalaryDialog({open, onOpenChange, driverId, driverName, summary, onDone
       </div>
       <Field label="Amount actually paid (৳)" error={errors.paid} hint="Leave empty to pay the full net amount; pay less for a partial payment"><Input type="number" min="0" step="0.01" value={paid} onChange={e => setPaid(e.target.value)} /></Field>
       <Field label="Notes"><Input value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      <NotifyPreview role="driver" id={open ? driverId : null} />
     </FormDialog>
   );
 }

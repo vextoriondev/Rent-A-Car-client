@@ -15,7 +15,7 @@ import {
 } from '@/lib/api';
 import { Card } from '@/components/ui/card';
 import { FinanceSettingsCard } from '@/components/features/finance/garage-and-settings';
-import { SmsConfiguration } from '@/components/features/settings/sms-configuration';
+import { NotificationCenter } from '@/components/features/settings/notification-center';
 import { StorageUsageCard } from '@/components/features/files/storage-usage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -349,6 +349,7 @@ function PermissionMatrixEditor({
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('company');
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'notifications') setActiveTab('notifications'); }, []);
   const [toast, setToast] = useState('');
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3500); };
 
@@ -1577,7 +1578,7 @@ export default function SettingsPage() {
 
         {/* ─── TAB 5: BACKUP & DATABASE SNAPSHOT ─────────────────────────────── */}
         <TabsContent value="notifications" className="mt-5 space-y-6">
-          <SmsConfiguration toast={showToast} />
+          <NotificationCenter toast={showToast} />
         </TabsContent>
 
         <TabsContent value="security" className="mt-5 space-y-6">

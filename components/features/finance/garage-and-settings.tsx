@@ -1,4 +1,5 @@
 "use client";
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {useCallback, useEffect, useState} from 'react';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -70,6 +71,7 @@ function GarageDialog({garage, onClose, onChanged}: {garage: any; onClose: () =>
         <Field label="Vendor invoice / reference *" hint="Must be unique per garage"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       </div>
       <Field label="Note"><Input value={note} onChange={e => setNote(e.target.value)} /></Field>
+      <NotifyPreview role="vendor" id={garage.id} />
       {st && st.vehicleBreakdown.length > 0 && (<><h4 style={{fontSize: 12.5, margin: '6px 0 0'}}>Vehicle-wise</h4>
         <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>{st.vehicleBreakdown.map((v: any) => <Stat key={v.vehicle} label={`${v.vehicle} billed / paid`} value={`${taka(v.billed)} / ${taka(v.paid)}`} />)}</div></>)}
       <div style={{display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0 0'}}>

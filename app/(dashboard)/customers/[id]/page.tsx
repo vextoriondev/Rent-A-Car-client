@@ -1,5 +1,6 @@
 "use client";
 
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -598,6 +599,7 @@ export default function CustomerProfilePage() {
             </div>
           </div>
 
+          <NotifyPreview role="client" id={payModalOpen ? clientId : null} />
           <DialogFooter style={{ marginTop: 16 }}>
             <Button variant="outline" onClick={() => setPayModalOpen(false)}>Cancel</Button>
             <Button onClick={handleRecordInvoicePayment}>Confirm Payment</Button>
@@ -636,6 +638,7 @@ export default function CustomerProfilePage() {
             </div>
           </div>
 
+          <NotifyPreview role="client" id={collectModalOpen ? clientId : null} />
           <DialogFooter style={{ marginTop: 16 }}>
             <Button variant="outline" onClick={() => setCollectModalOpen(false)}>Cancel</Button>
             <Button onClick={handleDirectCollection}>Record Collection</Button>

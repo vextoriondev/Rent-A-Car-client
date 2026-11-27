@@ -1,4 +1,5 @@
 "use client";
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {PartyFinancePanel} from '@/components/features/finance/party-finance-panel';
@@ -704,6 +705,7 @@ export default function OwnersPage(){
               <span className="field-label">Payment Notes</span>
               <Input placeholder="Monthly rent disbursement note" value={payNote} onChange={e=>setPayNote(e.target.value)}/>
             </label>
+            <NotifyPreview role="owner" id={payOpen ? payOwnerTarget?.id : null}/>
           </div>
 
           <DialogFooter>

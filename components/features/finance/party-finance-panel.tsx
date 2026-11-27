@@ -1,6 +1,8 @@
 "use client";
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
+import {CombinedPaymentDialog} from '@/components/features/notify/combined-payment-dialog';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Landmark, Printer, CalendarPlus, Banknote} from 'lucide-react';
+import {Landmark, Printer, CalendarPlus, Banknote, Layers} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {printDoc} from '@/lib/print-doc';
 import {postOwnerCharge, accrueRent, collectClientLedger, fetchClientFinance, fetchOwnerFinance, payOwnerLedger, previewRent, reverseRentAccrual} from '@/lib/finance-api';
@@ -13,7 +15,7 @@ export function PartyFinancePanel({kind, partyId, partyName, onChanged}: {kind: 
   const [s, setS] = useState<Record<string, any> | null>(null);
   const [err, setErr] = useState('');
   const [from, setFrom] = useState(''); const [to, setTo] = useState('');
-  const [dlg, setDlg] = useState<'' | 'pay' | 'opening' | 'rent' | 'charge'>('');
+  const [dlg, setDlg] = useState<'' | 'pay' | 'opening' | 'rent' | 'charge' | 'combined'>('');
   const [toast, setToast] = useState('');
 
   const latest = useRef(0);
@@ -50,6 +52,7 @@ export function PartyFinancePanel({kind, partyId, partyName, onChanged}: {kind: 
           <button className="btn-reset" onClick={() => setDlg('opening')}><Landmark size={14} /> Opening balance</button>
           {isOwner && <button className="btn-reset" onClick={() => setDlg('rent')}><CalendarPlus size={14} /> Monthly rent accrual</button>}
           {isOwner && <button className="btn-reset" onClick={() => setDlg('charge')}><Banknote size={14} /> Additional charge</button>}
+          {isOwner && <button className="btn-reset" onClick={() => setDlg('combined')}><Layers size={14} /> Combined payment</button>}
           <button className="btn-primary-blue" style={{height: 34, padding: '0 14px', borderRadius: 8}} onClick={() => setDlg('pay')}><Banknote size={14} /> {isOwner ? 'Pay owner' : 'Receive payment'}</button>
         </div>
       </div>
@@ -94,6 +97,7 @@ export function PartyFinancePanel({kind, partyId, partyName, onChanged}: {kind: 
       <PayDialog open={dlg === 'pay'} onOpenChange={o => !o && setDlg('')} isOwner={isOwner} partyId={partyId} partyName={partyName}
         outstanding={isOwner ? Number(s?.currentPayable || 0) : Number(s?.outstandingReceivable || 0)} onDone={() => done(isOwner ? 'Payment recorded' : 'Collection recorded')} />
       <OpeningBalanceDialog open={dlg === 'opening'} onOpenChange={o => !o && setDlg('')} partyId={partyId} partyName={partyName} kind={kind} onDone={() => done('Opening balance recorded')} />
+      {isOwner && <CombinedPaymentDialog open={dlg === 'combined'} onOpenChange={o => !o && setDlg('')} role="owner" partyId={partyId} partyName={partyName} onDone={() => done('Combined payment recorded')} />}
       {isOwner && <ChargeDialog open={dlg === 'charge'} onOpenChange={o => !o && setDlg('')} ownerId={partyId} ownerName={partyName} onDone={() => done('Charge recorded')} />}
       {isOwner && <RentDialog open={dlg === 'rent'} onOpenChange={o => !o && setDlg('')} ownerId={partyId} accruals={s?.accruals || []} onDone={() => done('Rent accrual updated')} />}
     </Card>
@@ -117,6 +121,7 @@ function PayDialog({open, onOpenChange, isOwner, partyId, partyName, outstanding
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Note"><Input value={note} onChange={e => setNote(e.target.value)} /></Field>
+      <NotifyPreview role={isOwner ? 'owner' : 'client'} id={open ? partyId : null} />
     </FormDialog>
   );
 }

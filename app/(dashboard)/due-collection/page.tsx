@@ -1,4 +1,5 @@
 "use client";
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {useState, useMemo, useEffect} from 'react';
 import {CircleDollarSign, AlertCircle, TrendingDown, Wrench, UserRound, CheckCircle2, ChevronUp, ChevronDown, ChevronsUpDown, ArrowUpRight, PhoneCall, History} from 'lucide-react';
 import {fetchDueCollection, recordClientCollection, recordOwnerPayment, recordDriverPayment, recordGaragePayment, fetchDueFollowUps, createDueFollowUp} from '@/lib/api';
@@ -263,6 +264,7 @@ function PaymentModal({
           )}
         </div>
 
+        {target && <NotifyPreview role={target.kind === 'garage' ? 'vendor' : target.kind === 'client' ? 'client' : target.kind} id={target.row.id}/>}
         <DialogFooter showCloseButton>
           <Button onClick={handleSubmit} style={{background:'#215b70'}}>
             <CheckCircle2 size={14}/> Confirm Payment
