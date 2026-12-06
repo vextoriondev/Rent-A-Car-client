@@ -3,7 +3,7 @@ import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {CombinedPaymentDialog} from '@/components/features/notify/combined-payment-dialog';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Printer, Wallet, HandCoins, Fuel, Landmark, Layers} from 'lucide-react';
-import {fetchDriverFinance, issueDriverAdvance, issueDriverFuelGas, payDriverSalary, reverseSalaryPayment} from '@/lib/finance-api';
+import {addDriverEarning, fetchDriverFinance, issueDriverAdvance, issueDriverFuelGas, payDriverSalary, reverseSalaryPayment} from '@/lib/finance-api';
 import {fetchVehicles} from '@/lib/api';
 import {Field, FormDialog, HistoryTable, Input, MethodSelect, NativeSelect, Stat, errText, taka, thisMonth, todayISO, useIdemKey} from './common';
 import {OpeningBalanceDialog} from './opening-balance';
@@ -18,7 +18,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
   const [err, setErr] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [dlg, setDlg] = useState<'' | 'advance' | 'fuel' | 'salary' | 'opening' | 'combined'>('');
+  const [dlg, setDlg] = useState<'' | 'advance' | 'fuel' | 'salary' | 'opening' | 'combined' | 'earning'>('');
   const [toast, setToast] = useState('');
 
   const latest = useRef(0);
@@ -64,6 +64,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
         <h3 style={{margin: 0, fontSize: 14, fontWeight: 800}}>Financial summary – {driverName}</h3>
         <div style={{display: 'flex', gap: 6, flexWrap: 'wrap'}}>
           <button className="btn-reset" onClick={() => setDlg('advance')}><HandCoins size={14} /> Issue advance</button>
+          <button className="btn-reset" onClick={() => setDlg('earning')}><Wallet size={14} /> Bonus / allowance / overtime</button>
           <button className="btn-reset" onClick={() => setDlg('fuel')}><Fuel size={14} /> Fuel/Gas money</button>
           <button className="btn-reset" onClick={() => setDlg('opening')}><Landmark size={14} /> Previous due</button>
           <button className="btn-reset" onClick={() => setDlg('combined')}><Layers size={14} /> Combined payment</button>
@@ -117,11 +118,28 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
       </>)}
 
       <AdvanceDialog open={dlg === 'advance'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Advance recorded')} />
+      <EarningDialog open={dlg === 'earning'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Earning added to salary payable')} />
       <FuelDialog open={dlg === 'fuel'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Fuel/Gas money recorded')} />
       <CombinedPaymentDialog open={dlg === 'combined'} onOpenChange={o => !o && setDlg('')} role="driver" partyId={driverId} partyName={driverName} onDone={() => done('Combined payment recorded')} />
       {s && <SalaryDialog open={dlg === 'salary'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} summary={s} onDone={() => done('Salary payment recorded')} />}
       <OpeningBalanceDialog open={dlg === 'opening'} onOpenChange={o => !o && setDlg('')} partyId={driverId} partyName={driverName} kind="driver" onDone={() => done('Previous due recorded')} />
     </Card>
+  );
+}
+
+function EarningDialog({open, onOpenChange, driverId, driverName, onDone}: {open: boolean; onOpenChange: (o: boolean) => void; driverId: string; driverName: string; onDone: () => void}) {
+  const [kind, setKind] = useState('bonus'); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState('');
+  const key = useIdemKey(open);
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} title={`Bonus / allowance / overtime – ${driverName}`} submitLabel="Add to salary payable" disabled={!(Number(amount) > 0)}
+      description="This increases what the company owes the driver. It is paid (or reduced by an advance) when you pay the salary; no cash moves now."
+      confirmText={`Add ${taka(amount)} (${kind.replace('_', ' ')}) to ${driverName}'s salary payable?`}
+      onSubmit={async () => { try { await addDriverEarning(driverId, {kind, amount, date, note}, key.get()); key.renew(); setAmount(''); setNote(''); onDone(); return null; } catch (e) { return errText(e); } }}>
+      <Field label="Type *"><NativeSelect value={kind} onChange={setKind}><option value="bonus">Bonus</option><option value="food_allowance">Food allowance</option><option value="overtime">Overtime</option><option value="other_allowance">Other allowance</option></NativeSelect></Field>
+      <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+      <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+      <Field label="Note"><Input value={note} onChange={e => setNote(e.target.value)} /></Field>
+    </FormDialog>
   );
 }
 

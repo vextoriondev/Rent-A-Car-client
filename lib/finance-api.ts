@@ -21,6 +21,7 @@ export const postOpeningBalance = (partyId: number | string, body: {balance_type
 // driver
 export const fetchDriverFinance = (id: number | string, from?: string, to?: string) => get(`/drivers/${id}/finance`, {date_from: from, date_to: to});
 export const issueDriverAdvance = (id: number | string, body: unknown, key: string) => post(`/drivers/${id}/advances`, body, key);
+export const addDriverEarning = (id: number | string, body: unknown, key: string) => post(`/drivers/${id}/earnings`, body, key);
 export const issueDriverFuelGas = (id: number | string, body: unknown, key: string) => post(`/drivers/${id}/fuel-gas`, body, key);
 export const payDriverSalary = (id: number | string, body: unknown, key: string) => post(`/drivers/${id}/salary-payments`, body, key);
 export const reverseSalaryPayment = (id: number | string, reason: string) => post(`/salary-payments/${id}/reverse`, {reason});
