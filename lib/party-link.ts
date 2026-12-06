@@ -8,5 +8,6 @@ export function partyHref(role:PartyKindName,a:Agreement):string|undefined{
  const id=role==='Owner'?a.ownerId:role==='Driver'?a.driverId:a.customerId;
  const name=role==='Owner'?a.owner:role==='Driver'?a.driver:a.customer;
  if(role==='Driver'&&a.noDriver)return undefined;
+ if(role!=='Customer')return undefined; // owners/[id] and drivers/[id] pages do not exist: a link there is a 404 (their money screens are Owner payables / Payroll)
  return `${BASE[role]}/${id!=null?id:encodeURIComponent(name)}`;
 }
