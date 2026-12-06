@@ -53,7 +53,7 @@ function Overview({toast}: {toast: Toast}) {
   useEffect(load, [load]);
   if (!o) return <Card className="p-6 text-xs text-slate-500">Loading overview…</Card>;
   const conn = o.sms.connection.status;
-  const mode = o.mode === 'live' ? 'LIVE to real recipients' : o.mode === 'test' ? 'Test Mode (your test contacts only)' : 'Disabled — nothing is sent';
+  const mode = o.mode === 'live' ? 'LIVE to real recipients' : o.mode === 'test' ? (o.sms.testRouting === 'approved' ? 'Test Mode: real SMS to approved numbers only' : 'Test Mode (your test contacts only)') : 'Disabled — nothing is sent';
   return (
     <Card className="p-5 space-y-4">
       <div className={`rounded-lg p-3 text-sm font-bold ${o.mode === 'live' ? 'bg-red-50 text-red-700' : o.mode === 'test' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700'}`} data-testid="mode-banner">Current sending mode: {mode}</div>

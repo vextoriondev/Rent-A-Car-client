@@ -9,7 +9,7 @@ import type { SmsConfig } from './sms-types';
 
 const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
   { id: 'disabled', title: 'Disabled', text: 'No SMS or email is sent. Transactions are only recorded in the history as skipped.' },
-  { id: 'test', title: 'Test Mode', text: 'SMS go only to the test number below and email only to the test address. Real contacts are never used. SMS are limited to the request cap.' },
+  { id: 'test', title: 'Test Mode', text: 'Controlled testing. SMS go only to the test number or to numbers you approve below, and email only to the test address. SMS are limited to the request cap.' },
   { id: 'live', title: 'Live Recipient Mode', text: 'Drivers, owners, clients and garages receive their own messages on their registered contacts. Off by default; needs server unlock and admin confirmation.' },
 ];
 
@@ -22,11 +22,13 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
   const [enabled, setEnabled] = useState(false);
   const [mode, setMode] = useState<SmsConfig['mode']>('disabled');
   const [confirmLive, setConfirmLive] = useState('');
+  const [routing, setRouting] = useState<SmsConfig['testRouting']>('redirect');
+  const [approved, setApproved] = useState('');
   const [busy, setBusy] = useState('');
 
   const apply = (c: SmsConfig) => {
     setCfg(c); setSenderId(c.senderId); setRecipient(c.testRecipient || ''); setEnabled(c.enabled); setMode(c.mode);
-    setConfirmLive('');
+    setConfirmLive(''); setRouting(c.testRouting); setApproved((c.approvedNumbers || []).join('\n'));
   };
   const load = useCallback(async () => {
     try { apply(await fetchSmsConfig(orgId)); } catch (e) { toast(e instanceof Error ? e.message : 'Could not load SMS settings'); }
@@ -121,7 +123,20 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
             <div className="mt-3 max-w-md">
               <label className="text-xs font-semibold text-slate-600">Test Recipient Mobile Number</label>
               <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="01XXXXXXXXX" inputMode="tel" className="mt-1" />
-              <p className="text-[11px] text-slate-500 mt-1">All messages go here. The request counter is never reset by changing settings.</p>
+              <p className="text-[11px] text-slate-500 mt-1">{routing === 'redirect' ? 'All test SMS go here.' : 'Used by the Send Test SMS button.'} The request counter is never reset by changing settings.</p>
+              <fieldset className="mt-3 space-y-1 text-xs">
+                <legend className="font-semibold text-slate-600">Where payment SMS go in Test Mode</legend>
+                <label className="flex items-start gap-2"><input type="radio" name="sms-routing" checked={routing === 'redirect'} onChange={() => setRouting('redirect')} /> Everything to the test number above</label>
+                <label className="flex items-start gap-2"><input type="radio" name="sms-routing" checked={routing === 'approved'} onChange={() => setRouting('approved')} /> To the number saved on the Driver, Owner, Client or Admin record, only if it is approved below</label>
+              </fieldset>
+              {routing === 'approved' && (
+                <div className="mt-3">
+                  <label htmlFor="approved-numbers" className="text-xs font-semibold text-slate-600">Approved test mobile numbers (one per line, up to 10)</label>
+                  <textarea id="approved-numbers" value={approved} onChange={(e) => setApproved(e.target.value)} rows={4} inputMode="tel" placeholder="01XXXXXXXXX"
+                    className="mt-1 w-full rounded-md border border-slate-200 p-2 text-sm" />
+                  <p className="text-[11px] text-slate-500 mt-1">Real SMS are sent to these phones. Any other number gets nothing. Only a Super Admin can change this list.</p>
+                </div>
+              )}
             </div>
           )}
           {goingLive && (
@@ -132,14 +147,14 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
             </div>
           )}
           <p className="text-[11px] text-slate-500 mt-2">
-            Effective right now: <b>{cfg.effectiveMode === 'disabled' ? 'nothing is sent' : cfg.effectiveMode === 'test' ? 'test mode (your test number only)' : 'LIVE to registered numbers'}</b>.
+            Effective right now: <b>{cfg.effectiveMode === 'disabled' ? 'nothing is sent' : cfg.effectiveMode === 'test' ? (cfg.testRouting === 'approved' ? `test mode: real SMS to approved numbers only (${cfg.approvedNumbers.length} approved)` : 'test mode (your test number only)') : 'LIVE to registered numbers'}</b>.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button disabled={!!busy} onClick={() => run('save', async () => {
             const c = await saveSmsConfig(orgId, {
-              api_key: apiKey, sender_id: senderId, test_recipient: recipient, enabled, mode, confirm_live: confirmLive,
+              api_key: apiKey, sender_id: senderId, test_recipient: recipient, test_routing: routing, approved_numbers: approved.split(/[\n,;]+/), enabled, mode, confirm_live: confirmLive,
             });
             apply(c); setApiKey(''); toast('✓ SMS configuration saved');
           })}><Save size={14} className="mr-1" />{busy === 'save' ? 'Saving…' : 'Save Configuration'}</Button>

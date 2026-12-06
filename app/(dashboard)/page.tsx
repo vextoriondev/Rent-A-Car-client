@@ -80,6 +80,7 @@ export default function DashboardPage(){
   const ownerPayment = fmt(kpis?.financials?.totalOwnerPayment ?? kpis?.financials?.totalExpenses ?? 0);
   const cashBalance = fmt(kpis?.financials?.cashBalance ?? 0);
   const bankBalance = fmt(kpis?.financials?.bankBalance ?? 0);
+  const accrual = kpis?.financials?.accrual;
   const comparison = kpis?.comparison;
   const prevMonth = kpis?.prev_month_comparison;
 
@@ -292,6 +293,16 @@ export default function DashboardPage(){
             </div>
           </div>
 
+          {accrual && (
+            <div data-testid="accrual-profit" style={{marginBottom:8,padding:'8px 10px',border:'1px solid #e2e8f0',borderRadius:8,background:'#f8fafc'}}>
+              <div style={{fontSize:10,color:'#64748b',marginBottom:6}}>Profit as earned (invoiced revenue minus costs when incurred). The cards below show cash that actually moved.</div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))',gap:8}}>
+                <div><span style={{fontSize:10,color:'#64748b',display:'block'}}>Revenue (invoiced)</span><strong style={{fontSize:12.5,fontWeight:800}}>{fmt(accrual.revenue ?? 0)}</strong></div>
+                <div><span style={{fontSize:10,color:'#64748b',display:'block'}}>Expenses (incurred)</span><strong style={{fontSize:12.5,fontWeight:800}}>{fmt(accrual.expenses ?? 0)}</strong></div>
+                <div><span style={{fontSize:10,color:'#64748b',display:'block'}}>Net profit / loss</span><strong style={{fontSize:12.5,fontWeight:800,color:(accrual.netProfit ?? 0) < 0 ? '#dc2626' : '#16a34a'}}>{fmt(accrual.netProfit ?? 0)}</strong></div>
+              </div>
+            </div>
+          )}
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))',gap:8}}>
             {/* Total Revenue */}
             <div style={{background:'#f0fdf4',border:'1px solid #dcfce7',borderRadius:8,padding:'8px 10px',display:'flex',alignItems:'center',gap:8}}>

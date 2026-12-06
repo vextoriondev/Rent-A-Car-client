@@ -21,7 +21,7 @@ export function NotifyPreview({role, id}: {role: 'driver' | 'owner' | 'client' |
     <div data-testid="notify-preview" style={{border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 10px', fontSize: 12, background: '#f8fafc'}}>
       <div style={{display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600}}>
         <Bell size={13} /> Notifications for {data.name}
-        {data.mode === 'test' && <span style={{color: '#92400e'}}>(Test Mode: sent to your test contacts only)</span>}
+        {data.mode === 'test' && <span style={{color: '#92400e'}}>{data.testRouting === 'approved' ? '(Test Mode: real SMS, approved numbers only)' : '(Test Mode: sent to your test contacts only)'}</span>}
         {data.mode === 'disabled' && <span style={{color: '#64748b'}}>(switched off)</span>}
       </div>
       <ul style={{margin: '4px 0 0', padding: 0, listStyle: 'none'}}>

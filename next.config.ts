@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
+  // lets a second, isolated build (e.g. the QA demo workspace) live next to the normal one without overwriting it
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   async rewrites() {
     return [
       {
