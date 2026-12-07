@@ -545,3 +545,5 @@ body{background:#f0f4f9!important}
 .toolbar-search{height:37px;width:290px;max-width:100%;border:1px solid #e2e9ea;border-radius:8px;display:flex;align-items:center;padding:0 10px;gap:7px;color:#8a9ca4;background:#fff}
 .toolbar-search input{border:0;background:transparent;outline:none;box-shadow:none;padding:0;height:100%;font-size:12px;width:100%;min-width:0}
 @media(max-width:800px){.toolbar-search{width:100%!important;flex:1 1 100%!important;max-width:none!important}}
+
+@media screen{tr.print-only-row{display:none}}

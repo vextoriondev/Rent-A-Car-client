@@ -90,7 +90,7 @@ export function VehiclePaymentsCard({vehicleId, registration}: {vehicleId: strin
 }
 
 function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, onDone}: {open: boolean; direction: 'receive' | 'make'; onOpenChange: (o: boolean) => void; vehicleId: string; registration: string; onDone: () => void}) {
-  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [who, setWho] = useState(''); const [method, setMethod] = useState('Cash');
+  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [who, setWho] = useState(''); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState('');
   const [ref, setRef] = useState(''); const [desc, setDesc] = useState(''); const [invoice, setInvoice] = useState('');
   const [invoices, setInvoices] = useState<any[]>([]);
   const key = useIdemKey(open);
@@ -100,13 +100,13 @@ function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, 
     <FormDialog open={open} onOpenChange={onOpenChange} title={recv ? `Receive a payment – ${registration}` : `Make a payment – ${registration}`} submitLabel={recv ? 'Record received payment' : 'Record payment made'}
       disabled={!(Number(amount) > 0) || !ref.trim()} confirmText={`${recv ? 'Record receipt of' : 'Record payment of'} ${taka(amount)} ${recv ? 'from' : 'to'} ${who || 'the party'}?`}
       onSubmit={async () => {
-        try { await postVehiclePayment(vehicleId, {direction, amount, date, counterparty: who, payment_method: method, reference: ref.trim(), description: desc, invoice_id: invoice ? Number(invoice) : undefined}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); setInvoice(''); onDone(); return null; }
+        try { await postVehiclePayment(vehicleId, {direction, amount, date, counterparty: who, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref.trim(), description: desc, invoice_id: invoice ? Number(invoice) : undefined}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); setInvoice(''); onDone(); return null; }
         catch (e) { return errText(e); }
       }}>
       <Field label={recv ? 'Received from (who paid) *' : 'Paid to (who received) *'}><Input value={who} onChange={e => setWho(e.target.value)} placeholder={recv ? 'Client / owner name' : 'Owner, driver, garage…'} /></Field>
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
+      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Unique reference *" hint="Each payment needs its own reference; a repeated reference is rejected"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       {recv && <Field label="Against invoice (optional)"><NativeSelect value={invoice} onChange={setInvoice}><option value="">— no invoice —</option>{invoices.map(i => <option key={i.id} value={i.id}>{i.invoiceNumber} · {i.clientName} · due {taka(i.remainingDue)}</option>)}</NativeSelect></Field>}
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
@@ -117,7 +117,7 @@ function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, 
 /** Accounts & Transactions: Custom transaction for items outside the predefined categories. */
 export function CustomTransactionDialog({open, onOpenChange, onDone}: {open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void}) {
   const [type, setType] = useState('Expense'); const [title, setTitle] = useState(''); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO());
-  const [method, setMethod] = useState('Cash'); const [desc, setDesc] = useState(''); const [party, setParty] = useState(''); const [veh, setVeh] = useState(''); const [ref, setRef] = useState('');
+  const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [desc, setDesc] = useState(''); const [party, setParty] = useState(''); const [veh, setVeh] = useState(''); const [ref, setRef] = useState('');
   const [vehicles, setVehicles] = useState<any[]>([]);
   const key = useIdemKey(open);
   useEffect(() => { if (open) apiRequest('/orgs/1/tasin-vehicles').then((r: any) => Array.isArray(r) && setVehicles(r)).catch(() => {}); }, [open]);
@@ -125,14 +125,14 @@ export function CustomTransactionDialog({open, onOpenChange, onDone}: {open: boo
     <FormDialog open={open} onOpenChange={onOpenChange} title="Custom transaction" submitLabel="Save transaction" disabled={!title.trim() || !(Number(amount) > 0)}
       description="For income or expenses outside the predefined categories. It is posted to the ledger and appears in reports." confirmText={`Post a ${type.toLowerCase()} of ${taka(amount)} titled "${title.trim()}"?`}
       onSubmit={async () => {
-        try { await postCustomTransaction({transaction_type: type, title, amount, date, payment_method: method, description: desc, related_party: party, vehicle_reg: veh, reference: ref}, key.get()); key.renew(); setTitle(''); setAmount(''); setDesc(''); setRef(''); onDone(); return null; }
+        try { await postCustomTransaction({transaction_type: type, title, amount, date, payment_method: method, account_id: account ? Number(account) : undefined, description: desc, related_party: party, vehicle_reg: veh, reference: ref}, key.get()); key.renew(); setTitle(''); setAmount(''); setDesc(''); setRef(''); onDone(); return null; }
         catch (e) { return errText(e); }
       }}>
       <Field label="Type"><NativeSelect value={type} onChange={setType}><option>Expense</option><option>Income</option></NativeSelect></Field>
       <Field label="Custom title / category *"><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={160} placeholder="e.g. Office tea, Court fee" /></Field>
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
+      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Related party (optional)"><Input value={party} onChange={e => setParty(e.target.value)} /></Field>
       <Field label="Related vehicle (optional)"><NativeSelect value={veh} onChange={setVeh}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.registration}>{v.registration}</option>)}</NativeSelect></Field>
       <Field label="Reference (optional, must be unique)"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>

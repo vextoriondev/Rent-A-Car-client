@@ -44,7 +44,7 @@ export function GaragePayables() {
 function GarageDialog({garage, onClose, onChanged}: {garage: any; onClose: () => void; onChanged: () => void}) {
   const [st, setSt] = useState<any>(null);
   const [err, setErr] = useState('');
-  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [ref, setRef] = useState(''); const [note, setNote] = useState('');
+  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [ref, setRef] = useState(''); const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
   const key = useIdemKey(true);
   const load = useCallback(() => { call('GET', `/garages/${garage.id}/statement`).then(setSt).catch(e => setErr(errText(e))); }, [garage.id]);
@@ -56,7 +56,7 @@ function GarageDialog({garage, onClose, onChanged}: {garage: any; onClose: () =>
     <FormDialog open onOpenChange={o => !o && onClose()} wide title={`Garage payable – ${garage.name}`} submitLabel="Record payment" disabled={!(n > 0) || !!amountErr || !ref.trim()}
       confirmText={`Pay ${taka(amount)} to ${garage.name}?`} keepOpen
       onSubmit={async () => {
-        try { await call('POST', `/garages/${garage.id}/payments`, {amount, date, payment_method: method, reference: ref, note}, key.get()); key.renew(); setAmount(''); setRef(''); setNote(''); setMsg('Payment recorded'); load(); onChanged(); return null; }
+        try { await call('POST', `/garages/${garage.id}/payments`, {amount, date, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref, note}, key.get()); key.renew(); setAmount(''); setRef(''); setNote(''); setMsg('Payment recorded'); load(); onChanged(); return null; }
         catch (e) { return errText(e); }
       }}>
       {err && <div role="alert" style={{color: '#b42318', fontSize: 12.5}}>{err}</div>}
@@ -67,7 +67,7 @@ function GarageDialog({garage, onClose, onChanged}: {garage: any; onClose: () =>
       <div className="form-grid">
         <Field label="Amount (৳)" error={amountErr}><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
         <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-        <Field label="Method"><MethodSelect value={method} onChange={setMethod} /></Field>
+        <Field label="Method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
         <Field label="Vendor invoice / reference *" hint="Must be unique per garage"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       </div>
       <Field label="Note"><Input value={note} onChange={e => setNote(e.target.value)} /></Field>

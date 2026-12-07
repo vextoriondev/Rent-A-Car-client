@@ -144,15 +144,15 @@ function EarningDialog({open, onOpenChange, driverId, driverName, onDone}: {open
 }
 
 function AdvanceDialog({open, onOpenChange, driverId, driverName, onDone}: {open: boolean; onOpenChange: (o: boolean) => void; driverId: string; driverName: string; onDone: () => void}) {
-  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [ref, setRef] = useState(''); const [desc, setDesc] = useState('');
+  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [ref, setRef] = useState(''); const [desc, setDesc] = useState('');
   const key = useIdemKey(open);
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} title={`Issue advance – ${driverName}`} submitLabel="Record advance" disabled={!(Number(amount) > 0)}
       confirmText={`Issue an advance of ${taka(amount)} to ${driverName}?`}
-      onSubmit={async () => { try { await issueDriverAdvance(driverId, {amount, date, payment_method: method, reference: ref, description: desc}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); onDone(); return null; } catch (e) { return errText(e); } }}>
+      onSubmit={async () => { try { await issueDriverAdvance(driverId, {amount, date, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref, description: desc}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); onDone(); return null; } catch (e) { return errText(e); } }}>
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
+      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
       <NotifyPreview role="driver" id={open ? driverId : null} />
@@ -184,7 +184,7 @@ function FuelDialog({open, onOpenChange, driverId, driverName, onDone}: {open: b
 }
 
 function SalaryDialog({open, onOpenChange, driverId, driverName, summary, onDone}: {open: boolean; onOpenChange: (o: boolean) => void; driverId: string; driverName: string; summary: Summary; onDone: () => void}) {
-  const [month, setMonth] = useState(thisMonth()); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [ref, setRef] = useState(''); const [notes, setNotes] = useState('');
+  const [month, setMonth] = useState(thisMonth()); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [ref, setRef] = useState(''); const [notes, setNotes] = useState('');
   const [adv, setAdv] = useState(''); const [fuel, setFuel] = useState(''); const [mode, setMode] = useState('cash'); const [dir, setDir] = useState('driver_owes'); const [paid, setPaid] = useState('');
   const key = useIdemKey(open);
   useEffect(() => { if (open) { setAdv(''); setFuel(''); setPaid(''); setRef(''); setNotes(''); setMonth(thisMonth()); setDate(todayISO()); } }, [open]);
@@ -211,7 +211,7 @@ function SalaryDialog({open, onOpenChange, driverId, driverName, summary, onDone
       confirmText={`Pay ${taka(paidNum)} for ${month}, adjusting ${taka(a)} advance${f ? ` and settling ${taka(f)} fuel/gas` : ''}? This cannot be repeated for the same month.`}
       onSubmit={async () => {
         try {
-          await payDriverSalary(driverId, {salary_month: month, payment_date: date, payment_method: method, reference: ref, notes, advance_adjustment: a || 0, fuel_gas_settlement: f || 0,
+          await payDriverSalary(driverId, {salary_month: month, payment_date: date, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref, notes, advance_adjustment: a || 0, fuel_gas_settlement: f || 0,
             fuel_gas_mode: f ? mode : 'none', fuel_gas_direction: dir, amount_paid: paid === '' ? undefined : paid}, key.get());
           key.renew(); onDone(); return null;
         } catch (e) { return errText(e); }
@@ -230,7 +230,7 @@ function SalaryDialog({open, onOpenChange, driverId, driverName, summary, onDone
             {dir === 'driver_owes' ? <><option value="cash">Cash returned by driver (separate from salary)</option><option value="salary_deduction">Deduct from salary</option><option value="carry_forward">Leave outstanding (carry forward)</option></> : <><option value="cash">Paid to driver in cash (separate)</option><option value="salary_addition">Add to salary</option><option value="carry_forward">Leave outstanding (carry forward)</option></>}
           </NativeSelect>
         </Field>
-        <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
+        <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
         <Field label="Transaction reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       </div>
       <div style={{background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: 10, fontSize: 13}}>

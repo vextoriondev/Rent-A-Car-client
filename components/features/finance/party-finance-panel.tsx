@@ -105,7 +105,7 @@ export function PartyFinancePanel({kind, partyId, partyName, onChanged}: {kind: 
 }
 
 function PayDialog({open, onOpenChange, isOwner, partyId, partyName, outstanding, onDone}: {open: boolean; onOpenChange: (o: boolean) => void; isOwner: boolean; partyId: string; partyName: string; outstanding: number; onDone: () => void}) {
-  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [ref, setRef] = useState(''); const [note, setNote] = useState('');
+  const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [ref, setRef] = useState(''); const [note, setNote] = useState('');
   const key = useIdemKey(open);
   const n = Number(amount);
   const err = n > outstanding ? `Cannot exceed the outstanding ${isOwner ? 'payable' : 'receivable'} (${taka(outstanding)})` : n < 0 ? 'Cannot be negative' : '';
@@ -113,12 +113,12 @@ function PayDialog({open, onOpenChange, isOwner, partyId, partyName, outstanding
     <FormDialog open={open} onOpenChange={onOpenChange} title={isOwner ? `Pay owner – ${partyName}` : `Receive payment – ${partyName}`} submitLabel={isOwner ? 'Record payment' : 'Record collection'} disabled={!(n > 0) || !!err}
       description={`Outstanding: ${taka(outstanding)}`} confirmText={`${isOwner ? 'Pay' : 'Receive'} ${taka(amount)} ${isOwner ? 'to' : 'from'} ${partyName}?`}
       onSubmit={async () => {
-        try { await (isOwner ? payOwnerLedger : collectClientLedger)(partyId, {amount, date, payment_method: method, reference: ref, note}, key.get()); key.renew(); setAmount(''); setRef(''); setNote(''); onDone(); return null; }
+        try { await (isOwner ? payOwnerLedger : collectClientLedger)(partyId, {amount, date, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref, note}, key.get()); key.renew(); setAmount(''); setRef(''); setNote(''); onDone(); return null; }
         catch (e) { return errText(e); }
       }}>
       <Field label="Amount (৳) *" error={err}><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} /></Field>
+      <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Note"><Input value={note} onChange={e => setNote(e.target.value)} /></Field>
       <NotifyPreview role={isOwner ? 'owner' : 'client'} id={open ? partyId : null} />

@@ -35,6 +35,8 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogFooter,DialogDescrip
 
 const fmt=(n:number)=>'৳ '+(Number(n)||0).toLocaleString('en-US');
 
+const PAGE_SIZE = 25;
+
 export default function AccountsPage(){
   const [filesTxn,setFilesTxn]=useState<any>(null);
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -104,6 +106,10 @@ export default function AccountsPage(){
   const cashBalance = accounts.filter(a => a.type === 'Cash').reduce((acc, a) => acc + (Number(a.currentBalance) || 0), 0);
   const bankBalance = accounts.filter(a => a.type === 'Bank' || a.type === 'Mobile Banking').reduce((acc, a) => acc + (Number(a.currentBalance) || 0), 0);
 
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+
   const totalInflow = transactions.filter(t => t.type === 'Income').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
   const totalOutflow = transactions.filter(t => t.type === 'Expense').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
 
@@ -112,9 +118,21 @@ export default function AccountsPage(){
       const qLower = q.toLowerCase();
       const matchQ = !q || (t.transactionId?.toLowerCase().includes(qLower) || t.description?.toLowerCase().includes(qLower) || t.relatedPerson?.toLowerCase().includes(qLower) || t.category?.toLowerCase().includes(qLower));
       const matchType = typeFilter === 'All' || t.type === typeFilter;
-      return matchQ && matchType;
+      const matchDate = (!dateFrom || t.date >= dateFrom) && (!dateTo || t.date <= dateTo);
+      return matchQ && matchType && matchDate;
     });
-  }, [transactions, q, typeFilter]);
+  }, [transactions, q, typeFilter, dateFrom, dateTo]);
+
+  const pages = Math.max(1, Math.ceil(filteredTxns.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const inPage = (i: number) => i >= (current - 1) * PAGE_SIZE && i < current * PAGE_SIZE;
+  const exportCsv = () => {
+    const cell = (v: unknown) => { const x = String(v ?? ''); return `"${(/^[=+\-@]/.test(x) && isNaN(Number(x)) ? "'" + x : x).replace(/"/g, '""')}"`; };
+    const rows = [['Date', 'Txn ID', 'Type', 'Category', 'Party', 'Vehicle', 'Description', 'Method', 'Reference', 'Amount'],
+      ...filteredTxns.map(t => [t.date, t.transactionId, t.type, t.category, t.relatedPerson, t.vehicleReg, t.description, t.paymentMethod, t.reference, t.amount])];
+    const url = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'transaction-ledger.csv'; link.click(); URL.revokeObjectURL(url);
+  };
 
   async function handleCreateAccount() {
     if (!newAcc.name.trim()) {
@@ -302,6 +320,9 @@ export default function AccountsPage(){
               </SelectContent>
             </Select>
 
+            <Input type="date" aria-label="From date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} style={{height:34,fontSize:12,width:140}}/>
+            <Input type="date" aria-label="To date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} style={{height:34,fontSize:12,width:140}}/>
+            <Button size="sm" variant="outline" onClick={exportCsv} style={{height:34}}>CSV</Button>
             <Button size="sm" variant="outline" onClick={() => window.print()} style={{height:34}}>
               <Printer size={14}/> Print
             </Button>
@@ -330,7 +351,7 @@ export default function AccountsPage(){
                 </tr>
               ) : (
                 filteredTxns.map((t, i) => (
-                  <tr key={t.id || i} style={{borderBottom:'1px solid #f8fafc',height:42}}>
+                  <tr key={t.id || i} className={inPage(i) ? undefined : 'print-only-row'} style={{borderBottom:'1px solid #f8fafc',height:42}}>
                     <td style={{padding:'0 10px',color:'#64748b'}}>{t.date}</td>
                     <td style={{padding:'0 10px',fontFamily:'monospace',color:'#1677ff',fontWeight:600}}>{t.transactionId}</td>
                     <td style={{padding:'0 10px'}}>
@@ -366,6 +387,13 @@ export default function AccountsPage(){
             </tbody>
           </table>
         </div>
+        {pages > 1 && (
+          <div className="no-print" style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,fontSize:12,marginTop:10}}>
+            <Button size="sm" variant="outline" disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</Button>
+            <span>Page {current} of {pages}</span>
+            <Button size="sm" variant="outline" disabled={current >= pages} onClick={() => setPage(current + 1)}>Next</Button>
+          </div>
+        )}
 
         <Dialog open={!!filesTxn} onOpenChange={o=>!o&&setFilesTxn(null)}>
           <DialogContent style={{maxWidth:640}}>

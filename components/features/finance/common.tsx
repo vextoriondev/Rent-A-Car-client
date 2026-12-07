@@ -4,7 +4,7 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription} from '@/components/ui/dialog';
 import {newIdemKey} from '@/lib/finance-api';
-import {ApiError} from '@/lib/api';
+import {ApiError, fetchFinancialAccounts} from '@/lib/api';
 
 export const taka = (v: string | number | undefined | null) => '৳ ' + (Number(v) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 export const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -78,11 +78,27 @@ export function FormDialog({open, onOpenChange, title, description, submitLabel,
 }
 
 export const METHODS = ['Cash', 'Bank Transfer', 'Mobile Banking'];
-export function MethodSelect({value, onChange}: {value: string; onChange: (v: string) => void}) {
+const ACCOUNT_KIND: Record<string, string> = {'Cash': 'Cash', 'Bank Transfer': 'Bank', 'Mobile Banking': 'Mobile Banking'};
+const selectStyle = {height: 38, border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 10px', width: '100%', background: '#fff'} as const;
+
+/** Payment method plus the cash/bank/mobile account the money actually moves in. Without a chosen account the server uses the first active one of that kind. */
+export function MethodSelect({value, onChange, account, onAccount}: {value: string; onChange: (v: string) => void; account?: string; onAccount?: (v: string) => void}) {
+  const [accounts, setAccounts] = useState<{id: string; name: string; type: string; currentBalance: number}[]>([]);
+  const wantsAccount = Boolean(onAccount);
+  useEffect(() => { if (wantsAccount) fetchFinancialAccounts(1).then((r: any) => Array.isArray(r) && setAccounts(r)).catch(() => {}); }, [wantsAccount]);
+  const matching = accounts.filter(x => x.type === ACCOUNT_KIND[value]);
   return (
-    <select className="input" value={value} onChange={e => onChange(e.target.value)} style={{height: 38, border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 10px', width: '100%', background: '#fff'}}>
-      {METHODS.map(m => <option key={m}>{m}</option>)}
-    </select>
+    <div style={{display: 'grid', gap: 6}}>
+      <select className="input" aria-label="Payment method" value={value} onChange={e => { onChange(e.target.value); onAccount?.(''); }} style={selectStyle}>
+        {METHODS.map(m => <option key={m}>{m}</option>)}
+      </select>
+      {onAccount && (
+        <select className="input" aria-label="Account" value={account ?? ''} onChange={e => onAccount(e.target.value)} style={selectStyle}>
+          <option value="">Account: automatic</option>
+          {matching.map(x => <option key={x.id} value={x.id}>{x.name} ({taka(x.currentBalance)})</option>)}
+        </select>
+      )}
+    </div>
   );
 }
 export const NativeSelect = ({value, onChange, children}: {value: string | number; onChange: (v: string) => void; children: ReactNode}) => (
