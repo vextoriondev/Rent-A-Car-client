@@ -399,8 +399,9 @@ export async function searchVehicles(orgId: number = 1, q = '') {
   return apiRequest(`/orgs/${orgId}/tasin-vehicle-search?q=${encodeURIComponent(q)}`);
 }
 
-export async function fetchVehicleStatement(orgId: number = 1, vehicleId: number | string) {
-  return apiRequest(`/orgs/${orgId}/tasin-vehicle-search/${vehicleId}/statement`);
+export async function fetchVehicleStatement(orgId: number = 1, vehicleId: number | string, dateFrom = '', dateTo = '') {
+  const q = new URLSearchParams({...(dateFrom ? {date_from: dateFrom} : {}), ...(dateTo ? {date_to: dateTo} : {})}).toString();
+  return apiRequest(`/orgs/${orgId}/tasin-vehicle-search/${vehicleId}/statement${q ? `?${q}` : ''}`);
 }
 
 export async function fetchSystemAlerts(orgId: number = 1) {

@@ -9,6 +9,7 @@ import {Field, FormDialog, HistoryTable, Input, MethodSelect, NativeSelect, Stat
 import {OpeningBalanceDialog} from './opening-balance';
 import {Card} from '@/components/ui/card';
 import {printDoc} from '@/lib/print-doc';
+import {downloadXlsx} from '@/lib/xlsx';
 
 type Summary = Record<string, any>;
 
@@ -58,6 +59,39 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
     if (!ok) setErr('Allow pop-ups to print the statement');
   }
 
+  const money = (v: string | number) => '৳ ' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2});
+  function salaryReceipt(p: any) {
+    const ok = printDoc({
+      title: 'Salary Payment Receipt', subtitle: `${driverName} · salary month ${p.month}`,
+      meta: [['Receipt', `SAL-${p.id}`], ['Date', p.date], ['Method', p.method || '-'], ['Reference', p.reference || '-'], ['Status', p.status]],
+      columns: [{label: 'Item'}, {label: 'Amount', align: 'right'}],
+      rows: [['Net salary payable', money(p.net)], ['Of which advance deducted', money(p.advance)], ['Of which fuel/gas settled', money(p.fuelGas)], ['Paid now', money(p.paid)], ['Salary still due', money(p.remaining)]],
+      sections: [{heading: 'Signatures', columns: [{label: 'Paid by'}, {label: 'Received by'}], rows: [[' ', ' ']]}],
+    });
+    if (!ok) setErr('Allow pop-ups to print the receipt');
+  }
+  function entryReceipt(h: any) {
+    const fuel = String(h.account).startsWith('driver_fuel');
+    const ok = printDoc({
+      title: fuel ? 'Fuel/Gas Money Receipt' : 'Advance Receipt', subtitle: driverName,
+      meta: [['Receipt', `ENT-${h.id}`], ['Date', h.date], ['Reference', h.reference || '-']],
+      columns: [{label: 'Description'}, {label: 'Type'}, {label: 'Amount', align: 'right'}],
+      rows: [[h.description || String(h.account).replace(/_/g, ' '), h.type, money(Math.abs(Number(h.delta)))]],
+      totals: [fuel ? ['Fuel/Gas outstanding now', money(s?.remainingFuelGas ?? 0)] : ['Advance outstanding now', money(s?.remainingAdvanceDue ?? 0)]],
+      sections: [{heading: 'Signatures', columns: [{label: 'Given by'}, {label: 'Received by'}], rows: [[' ', ' ']]}],
+    });
+    if (!ok) setErr('Allow pop-ups to print the receipt');
+  }
+  function excelStatement() {
+    if (!s) return;
+    const def = REPORTS[report];
+    const rows = (s.history as any[]).filter(h => !def.accounts || def.accounts.includes(h.account));
+    downloadXlsx([[`${def.title} – ${driverName}`], [`${from || 'Start'} to ${to || 'today'}`], [],
+      ['Date', 'Account', 'Type', 'Description', 'Reference', 'Amount'],
+      ...rows.map(h => [h.date, String(h.account).replace(/_/g, ' '), h.type, h.description || '', h.reference || '', Number(h.delta)]),
+      [], ['', '', '', '', 'Net movement', rows.reduce((a, h) => a + Number(h.delta), 0)]], `${def.title} ${driverName}.xlsx`, 'Statement');
+  }
+
   return (
     <Card id="driver-finance" style={{padding: 16, borderRadius: 12, background: '#fff', border: '1px solid #e2e8f0'}}>
       <div style={{display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10}}>
@@ -100,7 +134,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
                 <td style={{padding: '6px 8px'}}>{p.month}</td><td className="nums" style={{padding: '6px 8px'}}>{taka(p.net)}</td><td className="nums" style={{padding: '6px 8px'}}>{taka(p.advance)}</td>
                 <td className="nums" style={{padding: '6px 8px'}}>{taka(p.fuelGas)}</td><td className="nums" style={{padding: '6px 8px'}}>{taka(p.paid)}</td><td className="nums" style={{padding: '6px 8px'}}>{taka(p.remaining)}</td>
                 <td style={{padding: '6px 8px'}}>{p.status}</td>
-                <td style={{padding: '6px 8px'}}>{p.status === 'posted' && <button className="btn-reset" style={{height: 26, fontSize: 11}} onClick={async () => {
+                <td style={{padding: '6px 8px', whiteSpace: 'nowrap'}}><button className="btn-reset" style={{height: 26, fontSize: 11, marginRight: 4}} onClick={() => salaryReceipt(p)}>Receipt</button>{p.status === 'posted' && <button className="btn-reset" style={{height: 26, fontSize: 11}} onClick={async () => {
                   const reason = prompt('Reason for reversing this salary payment?');
                   if (!reason) return;
                   try { await reverseSalaryPayment(p.id, reason); done('Salary payment reversed'); } catch (e) { setErr(errText(e)); }
@@ -113,8 +147,9 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
           <label><span className="field-label">To</span><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
           <label><span className="field-label">Report</span><select value={report} onChange={e => setReport(e.target.value as any)} style={{height: 38, border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 8px', background: '#fff'}}><option value="all">Full statement</option><option value="salary">Salary</option><option value="advance">Advance</option><option value="fuel">Fuel/Gas</option></select></label>
           <button className="btn-reset" onClick={printStatement}><Printer size={14} /> Print</button>
+          <button className="btn-reset" onClick={excelStatement}>Excel</button>
         </div>
-        <HistoryTable rows={s.history} />
+        <HistoryTable rows={s.history} onReceipt={entryReceipt} hasReceipt={h => h.type === 'issue' && ['driver_advance', 'driver_fuel_gas', 'driver_fuel_reimb'].includes(h.account)} />
       </>)}
 
       <AdvanceDialog open={dlg === 'advance'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Advance recorded')} />

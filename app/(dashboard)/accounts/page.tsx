@@ -1,5 +1,6 @@
 "use client";
 import {useState, useEffect, useMemo} from 'react';
+import {downloadXlsx} from '@/lib/xlsx';
 import {CustomTransactionDialog} from '@/components/features/finance/vehicle-payments';
 import Link from 'next/link';
 import {
@@ -36,6 +37,7 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogFooter,DialogDescrip
 const fmt=(n:number)=>'৳ '+(Number(n)||0).toLocaleString('en-US');
 
 const PAGE_SIZE = 25;
+
 
 export default function AccountsPage(){
   const [filesTxn,setFilesTxn]=useState<any>(null);
@@ -323,6 +325,7 @@ export default function AccountsPage(){
             <Input type="date" aria-label="From date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} style={{height:34,fontSize:12,width:140}}/>
             <Input type="date" aria-label="To date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} style={{height:34,fontSize:12,width:140}}/>
             <Button size="sm" variant="outline" onClick={exportCsv} style={{height:34}}>CSV</Button>
+            <Button size="sm" variant="outline" style={{height:34}} onClick={() => downloadXlsx([['Date', 'Txn ID', 'Type', 'Category', 'Party', 'Vehicle', 'Description', 'Method', 'Reference', 'Amount'], ...filteredTxns.map(t => [t.date, t.transactionId, t.type, t.category, t.relatedPerson, t.vehicleReg, t.description, t.paymentMethod, t.reference, Number(t.amount)])], 'transaction-ledger.xlsx', 'Ledger')}>Excel</Button>
             <Button size="sm" variant="outline" onClick={() => window.print()} style={{height:34}}>
               <Printer size={14}/> Print
             </Button>

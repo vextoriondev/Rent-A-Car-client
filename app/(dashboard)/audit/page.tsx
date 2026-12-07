@@ -42,16 +42,17 @@ export default function AuditPage(){
   const [total,setTotal]=useState(0);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
+  const [loginsOnly,setLoginsOnly]=useState(false);
   async function load(offset:number){
     setLoading(true);setError('');
     try{
-      const r:any=await apiRequest(`/orgs/1/audit-events?limit=50&offset=${offset}`);
+      const r:any=await apiRequest(`/orgs/1/audit-events?limit=50&offset=${offset}${loginsOnly?'&action=auth.':''}`);
       const items=(r.items||[]).map(toRecord);
       setLogs(prev=>offset?[...prev,...items]:items);setNext(r.next??null);setTotal(r.count??items.length);
     }catch(e:any){setError(e?.message||'The audit log could not be loaded');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{load(0)},[]);
+  useEffect(()=>{load(0)},[loginsOnly]);
   const [q,setQ]=useState('');
   const [actionF,setActionF]=useState('All');
   const [entityF,setEntityF]=useState('All');
@@ -80,6 +81,11 @@ export default function AuditPage(){
     <div style={{marginBottom:16}}>
       <h1 style={{fontSize:22,fontWeight:700,color:'#1e3947',marginBottom:4}}>System Audit Trail</h1>
       <p style={{fontSize:13,color:'#6a7c83'}}>Immutable chronological record of all system activities, financial entries, and status changes.</p>
+    </div>
+
+    <div style={{display:'flex',gap:8,marginBottom:12}}>
+      <Button size="sm" variant={loginsOnly?'outline':'default'} onClick={()=>{setActionF('All');setEntityF('All');setLoginsOnly(false)}}>All activity</Button>
+      <Button size="sm" variant={loginsOnly?'default':'outline'} onClick={()=>{setActionF('All');setEntityF('All');setLoginsOnly(true)}}>Login history</Button>
     </div>
 
     {/* Toolbar */}

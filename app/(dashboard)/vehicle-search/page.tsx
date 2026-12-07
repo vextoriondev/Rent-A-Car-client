@@ -6,6 +6,7 @@ import {
   Hash, Palette, Wrench, Shield, AlertTriangle, CheckCircle2, Clock
 } from 'lucide-react';
 import {searchVehicles, fetchVehicleStatement} from '@/lib/api';
+import {downloadXlsx} from '@/lib/xlsx';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -57,46 +58,35 @@ function VehicleDetail({
   const [statement, setStatement] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
   useEffect(() => {
     setLoading(true);
-    fetchVehicleStatement(1, vehicleId)
+    fetchVehicleStatement(1, vehicleId, dateFrom, dateTo)
       .then(res => setStatement(res))
-      .catch(() => setStatement(null))
+      .catch(e => { setStatement(null); showToast(e?.message || 'The statement could not be loaded'); })
       .finally(() => setLoading(false));
-  }, [vehicleId]);
+  }, [vehicleId, dateFrom, dateTo]);
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!statement) return;
     const v = statement.vehicle || {};
     const f = statement.financials || {};
-    const csvContent = "data:text/csv;charset=utf-8," +
-      `Vehicle Statement - TASIN ENTERPRISE\n` +
-      `Registration,${v.registration}\n` +
-      `Brand & Model,${v.brand} ${v.model}\n` +
-      `Owner,${v.owner}\n` +
-      `Driver,${v.driver}\n` +
-      `Status,${v.status}\n\n` +
-      `Financial Summary\n` +
-      `Total Duty Income,${f.totalIncome}\n` +
-      `Owner Monthly Rent,${f.ownerRent}\n` +
-      `Maintenance Cost,${f.maintenanceCost}\n` +
-      `Net Profit,${f.netProfit}\n`;
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `statement_${v.registration}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast(`Statement for ${v.registration} downloaded as CSV`);
+    downloadXlsx([
+      ['Vehicle Statement', v.registration], ['Brand & Model', `${v.brand} ${v.model}`], ['Owner', v.owner], ['Driver', v.driver],
+      ['Period', `${f.dateFrom || 'Start'} to ${f.dateTo || 'today'}`], [],
+      ['Duty income', f.totalIncome], ['Owner rent accrued', f.ownerRent], ['Maintenance', f.maintenanceCost], ['Fuel / mobil', f.fuelCost],
+      ['Driver allowance', f.driverAllowance], ['Other vehicle expenses', f.otherExpense], ['Total expense', f.totalExpense], ['Net profit / loss', f.netProfit],
+    ], `statement_${v.registration}.xlsx`, 'Statement');
+    showToast(`Statement for ${v.registration} downloaded`);
   };
 
   const handlePrint = () => {
     window.print();
   };
 
-  if (loading) {
+  if (loading && !statement) {
     return (
       <div style={{marginTop: 24, padding: 32, textAlign: 'center', background: '#fff', borderRadius: 14, border: '1.5px solid #bdd8de'}}>
         <div style={{color: '#64748b', fontSize: 14}}>Loading live vehicle statement from database...</div>
@@ -134,7 +124,7 @@ function VehicleDetail({
           <div style={{fontSize: 12, color: '#5e8b99', marginTop: 3, fontFamily: 'monospace'}}>{v.registration}</div>
         </div>
         <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>
-          <Button size="sm" variant="outline" onClick={handleExportCSV} style={{fontSize: 11, gap: 5, display:'flex', alignItems:'center'}}>
+          <Button size="sm" variant="outline" onClick={handleExportExcel} style={{fontSize: 11, gap: 5, display:'flex', alignItems:'center'}}>
             <Download size={13}/> Export CSV / Excel
           </Button>
           <Button size="sm" variant="outline" onClick={handlePrint} style={{fontSize: 11, gap: 5, display:'flex', alignItems:'center'}}>
@@ -158,38 +148,19 @@ function VehicleDetail({
 
           {/* ── Financial Statement ── */}
           <TabsContent value="financial" style={{marginTop: 18}}>
-            <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:12, marginBottom:18}}>
-              <div style={{background:'#f0fdf4', border:'1px solid #dcfce7', borderRadius:10, padding:14}}>
-                <span style={{fontSize:11, color:'#64748b', display:'block'}}>Total Duty Income</span>
-                <strong style={{fontSize:20, color:'#16a34a', fontWeight:800}}>{fmt(f.totalIncome)}</strong>
-              </div>
-              <div style={{background:'#eff6ff', border:'1px solid #dbeafe', borderRadius:10, padding:14}}>
-                <span style={{fontSize:11, color:'#64748b', display:'block'}}>Owner Monthly Rent</span>
-                <strong style={{fontSize:20, color:'#1e293b', fontWeight:800}}>{fmt(f.ownerRent)}</strong>
-              </div>
-              <div style={{background:'#fef2f2', border:'1px solid #fee2e2', borderRadius:10, padding:14}}>
-                <span style={{fontSize:11, color:'#64748b', display:'block'}}>Maintenance Cost</span>
-                <strong style={{fontSize:20, color:'#ef4444', fontWeight:800}}>{fmt(f.maintenanceCost)}</strong>
-              </div>
-              <div style={{background: f.netProfit >= 0 ? '#f0fdf4' : '#fef2f2', border:'1px solid', borderColor: f.netProfit >= 0 ? '#86efac' : '#fca5a5', borderRadius:10, padding:14}}>
-                <span style={{fontSize:11, color:'#64748b', display:'block'}}>Net Profit / Margin</span>
-                <strong style={{fontSize:20, color: f.netProfit >= 0 ? '#16a34a' : '#ef4444', fontWeight:800}}>{fmt(f.netProfit)}</strong>
-              </div>
+            <div style={{display:'flex', gap:10, flexWrap:'wrap', alignItems:'end', marginBottom:14, fontSize:12}}>
+              <label>From<input type="date" aria-label="Statement from" value={dateFrom} onChange={e => setDateFrom(e.target.value)} style={{display:'block', height:34, border:'1px solid #cbd5e1', borderRadius:8, padding:'0 8px'}}/></label>
+              <label>To<input type="date" aria-label="Statement to" value={dateTo} onChange={e => setDateTo(e.target.value)} style={{display:'block', height:34, border:'1px solid #cbd5e1', borderRadius:8, padding:'0 8px'}}/></label>
+              <span style={{color:'#64748b'}}>{dateFrom || dateTo ? 'Selected period' : 'All time'} · owner rent accrued for {f.rentMonths || 0} month(s); rent is counted by whole accrual month.</span>
             </div>
-
-            <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(280px, 1fr))', gap:16}}>
-              <Card style={{padding:16, border:'1px solid #e2e8f0'}}>
-                <h4 style={{fontSize:13, fontWeight:750, color:'#0f172a', marginBottom:10}}>Income from Client Duties</h4>
-                <div style={{fontSize:12, color:'#475569'}}>
-                  Total completed duty earnings: <strong>{fmt(f.totalIncome)}</strong>
+            <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:12}}>
+              {[['Duty income', f.totalIncome], ['Owner rent accrued', f.ownerRent], ['Maintenance', f.maintenanceCost], ['Fuel / mobil', f.fuelCost],
+                ['Driver allowance', f.driverAllowance], ['Other vehicle expenses', f.otherExpense], ['Total expense', f.totalExpense], ['Net profit / loss', f.netProfit]].map(([label, value]) => (
+                <div key={String(label)} style={{background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14}}>
+                  <span style={{fontSize:11, color:'#64748b', display:'block'}}>{label}</span>
+                  <strong style={{fontSize:20, fontWeight:800, color: label === 'Net profit / loss' ? (Number(value) >= 0 ? '#16a34a' : '#ef4444') : '#1e293b'}}>{fmt(Number(value) || 0)}</strong>
                 </div>
-              </Card>
-              <Card style={{padding:16, border:'1px solid #e2e8f0'}}>
-                <h4 style={{fontSize:13, fontWeight:750, color:'#0f172a', marginBottom:10}}>Total Operating Deductions</h4>
-                <div style={{fontSize:12, color:'#475569'}}>
-                  Owner Rent + Repairs: <strong>{fmt(f.ownerRent + f.maintenanceCost)}</strong>
-                </div>
-              </Card>
+              ))}
             </div>
           </TabsContent>
 
