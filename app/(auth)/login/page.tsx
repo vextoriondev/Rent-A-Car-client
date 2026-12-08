@@ -1,7 +1,6 @@
 "use client";
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import Link from 'next/link';
 import {CarFront} from 'lucide-react';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -43,6 +42,5 @@ export default function LoginPage(){
     <Button type="submit" disabled={busy} className="auth-submit">{busy?t('auth.login.signingIn'):t('common.signIn')}</Button>
    </form>
   </Form>
-  <p className="auth-switch">{t('auth.login.newWorkspace')} <Link href="/register">{t('auth.login.createOne')}</Link></p>
  </Card>;
 }
