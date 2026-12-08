@@ -82,9 +82,8 @@ export default function MaintenancePage(){
     reorder_level: 3
   });
   const [consumePayload, setConsumePayload] = useState({
-    vehicle_id: '',
-    quantity: 1,
-    notes: 'Routine vehicle replacement'
+    maintenance_id: '',
+    quantity: 1
   });
 
   const [newGarage, setNewGarage] = useState({
@@ -121,7 +120,9 @@ export default function MaintenancePage(){
         fetchMaintenance(1),
         fetchGarages(1),
         fetchVehicles(1),
-        fetchSpareParts(1).catch(() => [])
+        fetchSpareParts(1).then((rows: any) => (Array.isArray(rows) ? rows : []).map((p: any) => ({
+          ...p, part_number: p.partCode, stock_quantity: p.quantity, unit_price: p.costPerUnit, reorder_level: p.lowStockThreshold,
+        }))).catch(() => [])
       ]);
       if (Array.isArray(mntRes)) setMaintenanceList(mntRes);
       if (Array.isArray(grgRes)) setGaragesList(grgRes);
@@ -149,11 +150,6 @@ export default function MaintenancePage(){
   // Dynamic Service Analytics Donut
   const serviceBreakdown = useMemo(() => {
     const counts: Record<string, number> = {};
-    if (maintenanceList.length === 0) {
-      return [
-        { name: 'Oil Change', count: 1, pct: '100%', color: '#1677ff' }
-      ];
-    }
     maintenanceList.forEach(m => {
       const s = m.purpose || m.serviceType || 'General Service';
       counts[s] = (counts[s] || 0) + 1;
@@ -231,8 +227,8 @@ export default function MaintenancePage(){
       await deleteMaintenance(1, id);
       loadData();
       showToast('Maintenance record deleted');
-    } catch {
-      showToast('Error deleting maintenance record');
+    } catch (e: any) {
+      showToast(e?.message || 'Error deleting maintenance record');
     }
   }
 
@@ -247,8 +243,8 @@ export default function MaintenancePage(){
       setAddGarageOpen(false);
       setNewGarage({ name: '', contact_person: '', mobile: '', email: '', address: 'Dhaka', garage_type: 'General', status: 'Active' });
       showToast(`Garage ${newGarage.name} registered successfully`);
-    } catch {
-      showToast('Error registering garage');
+    } catch (e: any) {
+      showToast(e?.message || 'Error registering garage');
     }
   }
 
@@ -268,8 +264,8 @@ export default function MaintenancePage(){
       setPayRef('');
       setPayNote('');
       showToast(`Paid ৳ ${payAmount.toLocaleString()} to ${targetGarage.name}`);
-    } catch {
-      showToast('Error recording garage payment');
+    } catch (e: any) {
+      showToast(e?.message || 'Error recording garage payment');
     }
   }
 
@@ -281,36 +277,34 @@ export default function MaintenancePage(){
     try {
       await createSparePart(1, {
         name: newPart.name,
-        part_number: newPart.part_number,
+        part_code: newPart.part_number.trim() || `PRT-${Date.now().toString(36).toUpperCase()}`,
         category: newPart.category,
-        stock_quantity: Number(newPart.stock_quantity) || 0,
-        unit_price: Number(newPart.unit_price) || 0,
-        reorder_level: Number(newPart.reorder_level) || 0
+        quantity: Number(newPart.stock_quantity) || 0,
+        cost_per_unit: Number(newPart.unit_price) || 0,
+        low_stock_threshold: Number(newPart.reorder_level) || 0
       });
       loadData();
       setAddPartOpen(false);
       setNewPart({ name: '', part_number: '', category: 'Filters', stock_quantity: 10, unit_price: 600, reorder_level: 3 });
       showToast(`Spare part added to inventory`);
-    } catch {
-      showToast('Error creating spare part');
+    } catch (e: any) {
+      showToast(e?.message || 'Error creating spare part');
     }
   }
 
   async function handleConsumePartSubmit() {
-    if (!targetPart || !consumePayload.vehicle_id) return;
+    if (!targetPart || !consumePayload.maintenance_id) return;
     try {
-      await consumeSparePart(1, {
-        part_id: targetPart.id,
-        vehicle_id: Number(consumePayload.vehicle_id),
-        quantity_consumed: Number(consumePayload.quantity) || 1,
-        notes: consumePayload.notes
+      await consumeSparePart(1, targetPart.id, {
+        maintenance_id: Number(consumePayload.maintenance_id),
+        quantity: Number(consumePayload.quantity) || 1
       });
       loadData();
       setConsumePartOpen(false);
       setTargetPart(null);
       showToast(`Issued ${consumePayload.quantity} unit(s) of ${targetPart.name}`);
-    } catch {
-      showToast('Error consuming spare part');
+    } catch (e: any) {
+      showToast(e?.message || 'Error consuming spare part');
     }
   }
 
@@ -1222,13 +1216,13 @@ export default function MaintenancePage(){
 
           <div style={{display:'flex',flexDirection:'column',gap:12,padding:'8px 0'}}>
             <label>
-              <span className="field-label">Target Vehicle *</span>
-              <Select value={consumePayload.vehicle_id} onValueChange={v => setConsumePayload(c => ({ ...c, vehicle_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select Vehicle"/></SelectTrigger>
+              <span className="field-label">Maintenance job *</span>
+              <Select value={consumePayload.maintenance_id} onValueChange={v => setConsumePayload(c => ({ ...c, maintenance_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select the job these parts are used on"/></SelectTrigger>
                 <SelectContent>
-                  {vehiclesList.map(v => (
-                    <SelectItem key={v.id} value={String(v.id)}>
-                      {v.registration || v.regNo} ({v.model})
+                  {maintenanceList.map(m => (
+                    <SelectItem key={m.id} value={String(m.id)}>
+                      {m.maintenanceId} · {m.vehicleReg} · {m.status}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1246,21 +1240,13 @@ export default function MaintenancePage(){
               />
             </label>
 
-            <label>
-              <span className="field-label">Work / Usage Description</span>
-              <Input
-                placeholder="e.g. Periodic replacement during service"
-                value={consumePayload.notes}
-                onChange={e => setConsumePayload(c => ({ ...c, notes: e.target.value }))}
-              />
-            </label>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setConsumePartOpen(false)}>Cancel</Button>
             <Button
               onClick={handleConsumePartSubmit}
-              disabled={!consumePayload.vehicle_id || consumePayload.quantity <= 0 || (targetPart && consumePayload.quantity > targetPart.stock_quantity)}
+              disabled={!consumePayload.maintenance_id || consumePayload.quantity <= 0 || (targetPart && consumePayload.quantity > targetPart.stock_quantity)}
             >
               Confirm Issue
             </Button>
