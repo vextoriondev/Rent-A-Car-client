@@ -867,18 +867,37 @@ export default function SettingsPage() {
     setBackingUp(true);
     try {
       const backupData = await downloadDatabaseBackup(1);
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backupData)], { type: 'application/json' }));
       const dlAnchor = document.createElement('a');
-      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("href", url);
       dlAnchor.setAttribute("download", `tasin_enterprise_backup_${new Date().toISOString().slice(0, 10)}.json`);
       document.body.appendChild(dlAnchor);
       dlAnchor.click();
       dlAnchor.remove();
-      showToast('✓ Production database snapshot exported successfully');
-    } catch {
-      showToast('Error exporting database backup');
+      URL.revokeObjectURL(url);
+      showToast(`Backup downloaded: ${(backupData as any).recordCount} records (uploaded files are not included)`);
+    } catch (e: any) {
+      showToast(e?.message || 'Error exporting database backup');
     } finally {
       setBackingUp(false);
+    }
+  }
+
+  // Reads the chosen file and checks it is a complete backup. Restoring is done by an administrator on an empty database.
+  async function handleCheckBackup() {
+    if (!restoreFile) return;
+    setRestoring(true);
+    try {
+      const data = JSON.parse(await restoreFile.text());
+      if (data.format !== 'tasin-org-backup/1' || !Array.isArray(data.records)) throw new Error('This is not a TASIN backup file');
+      if (data.records.length !== data.recordCount) throw new Error(`Incomplete file: ${data.records.length} of ${data.recordCount} records`);
+      setRestoreModalOpen(false);
+      setRestoreFile(null);
+      showToast(`Complete file: ${data.recordCount} records of ${data.organization}, made ${String(data.generatedAt).slice(0, 10)}`);
+    } catch (e: any) {
+      showToast(e instanceof SyntaxError ? 'The file is damaged and cannot be read' : e?.message || 'The file could not be checked');
+    } finally {
+      setRestoring(false);
     }
   }
 
@@ -1583,9 +1602,9 @@ export default function SettingsPage() {
 
         <TabsContent value="security" className="mt-5 space-y-6">
           <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl">
-            <h3 className="text-base font-bold text-slate-900 mb-1">Production Database Snapshot & Backup</h3>
+            <h3 className="text-base font-bold text-slate-900 mb-1">Data Backup</h3>
             <p className="text-xs text-slate-500 mb-6">
-              Export complete business state including all 15 modules, ledger transactions, vehicle fleets, and audit logs.
+              Export this workspace's database records. Uploaded documents and photos are not included.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1595,7 +1614,7 @@ export default function SettingsPage() {
                     <Download size={16} className="text-blue-600" /> Export Full System Snapshot
                   </h4>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Downloads an encrypted, structured JSON snapshot containing complete fleet details, driver records, duty logs, client invoices, and financial ledger lines.
+                    Downloads a JSON file (not encrypted) with all business records of this workspace. Super Admin only. Keep it somewhere safe.
                   </p>
                 </div>
                 <Button
@@ -1610,10 +1629,10 @@ export default function SettingsPage() {
               <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col justify-between">
                 <div>
                   <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2 mb-2">
-                    <UploadCloud size={16} className="text-indigo-600" /> Snapshot Integrity Verification
+                    <UploadCloud size={16} className="text-indigo-600" /> Backup File Check
                   </h4>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Validate an existing database backup snapshot against current schema migrations and multi-tenant constraints.
+                    Confirm that a downloaded backup file is readable and complete.
                   </p>
                 </div>
                 <Button
@@ -1621,7 +1640,7 @@ export default function SettingsPage() {
                   onClick={() => setRestoreModalOpen(true)}
                   className="mt-6 border-slate-300 text-slate-700 text-xs"
                 >
-                  Verify Snapshot File
+                  Check Backup File
                 </Button>
               </div>
             </div>
@@ -2153,13 +2172,13 @@ export default function SettingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ─── MODAL 6: RESTORE SIMULATION MODAL ─────────────────────────────── */}
+      {/* ─── MODAL 6: BACKUP FILE CHECK MODAL ─────────────────────────────── */}
       <Dialog open={restoreModalOpen} onOpenChange={setRestoreModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Snapshot Integrity Verification</DialogTitle>
+            <DialogTitle className="text-base font-bold">Check a backup file</DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Select a TASIN ENTERPRISE JSON snapshot to verify schema integrity
+              Checks that the file is a complete TASIN backup. It does not restore anything.
             </DialogDescription>
           </DialogHeader>
 
@@ -2176,19 +2195,11 @@ export default function SettingsPage() {
                 Cancel
               </Button>
               <Button
-                onClick={() => {
-                  setRestoring(true);
-                  setTimeout(() => {
-                    setRestoring(false);
-                    setRestoreModalOpen(false);
-                    setRestoreFile(null);
-                    showToast('✓ Snapshot schema verified successfully');
-                  }, 1200);
-                }}
+                onClick={handleCheckBackup}
                 disabled={!restoreFile || restoring}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                {restoring ? 'Verifying...' : 'Verify Snapshot'}
+                {restoring ? 'Checking...' : 'Check file'}
               </Button>
             </DialogFooter>
           </div>
