@@ -42,6 +42,7 @@ import {fetchUserPermissions, searchVehicles} from '@/lib/api';
 import {navItems, routeAllowed, getModuleForRoute, isRouteAllowedDynamically} from '@/lib/nav';
 import {AccessRequestModal} from '@/components/shared/access-request-modal';
 import {AccessRestricted} from '@/components/shared/access-restricted';
+import {OrgSwitcher} from '@/components/features/branches/org-switcher';
 
 export default function DashboardLayout({children}:{children:React.ReactNode}){
   return (
@@ -325,6 +326,8 @@ function DashboardShell({children}:{children:React.ReactNode}){
           </div>
 
           <div className="topbar-right" style={{display:'flex',alignItems:'center',gap:10}}>
+            <OrgSwitcher/>
+
             {/* Global Search Button */}
             <button
               onClick={() => setSearchOpen(true)}

@@ -1,5 +1,5 @@
 import type {Store} from './demo';
-import {withBranch} from './branch';
+import {withBranch, setBranch} from './branch';
 import {currentMonthRange} from './clock';
 import {serverLanguage,t} from '@/lib/copy';
 
@@ -51,13 +51,27 @@ export function currentOrgId(): Promise<number> {
   if (!orgIdPromise) {
     orgIdPromise = fetch('/backend/me', {credentials: 'same-origin'})
       .then(r => (r.ok ? r.json() : null))
-      .then(me => Number(me?.organizations?.[0]?.id) || 1)
+      .then(me => Number(preferredOrg(me?.organizations)?.id) || 1)
       .catch(() => 1);
     orgIdPromise.then(id => { if (id === 1 && typeof window !== 'undefined') setTimeout(() => { orgIdPromise = null; }, 5000); });
   }
   return orgIdPromise;
 }
 export function resetOrgId() { orgIdPromise = null; }
+
+const ORG_KEY = 'tasin_org';
+/** The company the user picked, if they still belong to it; otherwise their first one. */
+function preferredOrg<T extends { id: number }>(orgs: T[] = []): T | undefined {
+  let chosen = 0;
+  try { chosen = Number(window.localStorage.getItem(ORG_KEY)) || 0; } catch {}
+  return orgs.find(o => o.id === chosen) || orgs[0];
+}
+/** Switch company and reload, so no screen keeps figures (or a branch filter) from the previous one. */
+export function chooseOrg(id: number) {
+  try { window.localStorage.setItem(ORG_KEY, String(id)); } catch {}
+  setBranch(null);
+  window.location.assign('/');
+}
 
 // Duplicate protection for every screen: while a POST is in flight an identical one (double click, double submit) joins it instead
 // of being sent again, and if the outcome is unknown (connection lost) the retry carries the same Idempotency-Key.
@@ -161,9 +175,9 @@ export async function liveSnapshot(month = currentMonthRange().from, range?: { f
       window.localStorage.setItem('rentflow_user', me.username);
     } catch {}
   }
-  const org = me.organizations?.find((x: { role: string }) =>
+  const org: any = preferredOrg<any>(me.organizations?.filter((x: { role: string }) =>
     ['admin', 'accountant', 'operations', 'viewer', 'mechanic'].includes(x.role)
-  );
+  ));
   if (!org) throw new Error(t('api.noRole'));
   if (org.role === 'mechanic') {
     return {
