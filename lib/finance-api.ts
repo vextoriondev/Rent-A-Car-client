@@ -63,5 +63,6 @@ export const deleteDocument = (id: number | string) => apiRequest(`/orgs/${ORG}/
 export const fetchFinanceSettings = () => get('/finance-settings');
 export const saveFinanceSettings = (body: unknown) => apiRequest(`/orgs/${ORG}/finance-settings`, {method: 'PUT', body: j(body)});
 export const postOwnerCharge = (ownerId: number | string, body: unknown, key: string) => post(`/owners/${ownerId}/charges`, body, key);
+export const reverseOwnerCharge = (ownerId: number | string, entryId: number | string, reason: string) => post(`/owners/${ownerId}/charges/${entryId}/reverse`, {reason});
 export const reverseLedgerEntry = (entryId: number | string, reason: string) => post(`/ledger-entries/${entryId}/reverse`, {reason});
 export const fetchExpenseSummary = (p: Record<string, string>) => get('/expense-summary', p);

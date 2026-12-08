@@ -3,7 +3,7 @@ import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {CombinedPaymentDialog} from '@/components/features/notify/combined-payment-dialog';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Printer, Wallet, HandCoins, Fuel, Landmark, Layers} from 'lucide-react';
-import {addDriverEarning, fetchDriverFinance, issueDriverAdvance, issueDriverFuelGas, payDriverSalary, reverseSalaryPayment} from '@/lib/finance-api';
+import {addDriverEarning, fetchDriverFinance, issueDriverAdvance, issueDriverFuelGas, payDriverSalary, reverseSalaryPayment, reverseLedgerEntry} from '@/lib/finance-api';
 import {fetchVehicles} from '@/lib/api';
 import {Field, FormDialog, HistoryTable, Input, MethodSelect, NativeSelect, Stat, errText, taka, thisMonth, todayISO, useIdemKey} from './common';
 import {OpeningBalanceDialog} from './opening-balance';
@@ -149,7 +149,7 @@ export function DriverFinancePanel({driverId, driverName, onChanged, request, on
           <button className="btn-reset" onClick={printStatement}><Printer size={14} /> Print</button>
           <button className="btn-reset" onClick={excelStatement}>Excel</button>
         </div>
-        <HistoryTable rows={s.history} onReceipt={entryReceipt} hasReceipt={h => h.type === 'issue' && ['driver_advance', 'driver_fuel_gas', 'driver_fuel_reimb'].includes(h.account)} />
+        <HistoryTable rows={s.history} canReverse={h => h.type === 'issue'} onReverse={async (h, reason) => { try { await reverseLedgerEntry(h.id, reason); done('Entry reversed'); } catch (e) { setErr(errText(e)); } }} onReceipt={entryReceipt} hasReceipt={h => h.type === 'issue' && ['driver_advance', 'driver_fuel_gas', 'driver_fuel_reimb'].includes(h.account)} />
       </>)}
 
       <AdvanceDialog open={dlg === 'advance'} onOpenChange={o => !o && setDlg('')} driverId={driverId} driverName={driverName} onDone={() => done('Advance recorded')} />

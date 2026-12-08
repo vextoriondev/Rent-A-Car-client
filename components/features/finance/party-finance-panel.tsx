@@ -5,7 +5,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {Landmark, Printer, CalendarPlus, Banknote, Layers} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {printDoc} from '@/lib/print-doc';
-import {postOwnerCharge, accrueRent, collectClientLedger, fetchClientFinance, fetchOwnerFinance, payOwnerLedger, previewRent, reverseRentAccrual} from '@/lib/finance-api';
+import {postOwnerCharge, accrueRent, collectClientLedger, fetchClientFinance, fetchOwnerFinance, payOwnerLedger, previewRent, reverseRentAccrual, reverseOwnerCharge} from '@/lib/finance-api';
 import {Field, FormDialog, HistoryTable, Input, MethodSelect, Stat, errText, taka, thisMonth, todayISO, useIdemKey} from './common';
 import {OpeningBalanceDialog} from './opening-balance';
 
@@ -91,7 +91,7 @@ export function PartyFinancePanel({kind, partyId, partyName, onChanged}: {kind: 
           <label><span className="field-label">To</span><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
           <button className="btn-reset" data-party-print onClick={print}><Printer size={14} /> Print</button>
         </div>
-        <HistoryTable rows={s.history} />
+        <HistoryTable rows={s.history} canReverse={h => isOwner && h.source === 'owner_charge'} onReverse={async (h, reason) => { try { await reverseOwnerCharge(partyId, h.id, reason); done('Charge reversed'); } catch (e) { setErr(errText(e)); } }} />
       </>)}
 
       <PayDialog open={dlg === 'pay'} onOpenChange={o => !o && setDlg('')} isOwner={isOwner} partyId={partyId} partyName={partyName}

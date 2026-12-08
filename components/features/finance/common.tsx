@@ -106,7 +106,7 @@ export const NativeSelect = ({value, onChange, children}: {value: string | numbe
 );
 export {Input, Button};
 
-export function HistoryTable({rows, onReceipt, hasReceipt}: {rows: any[]; onReceipt?: (r: any) => void; hasReceipt?: (r: any) => boolean}) {
+export function HistoryTable({rows, onReceipt, hasReceipt, onReverse, canReverse}: {rows: any[]; onReceipt?: (r: any) => void; hasReceipt?: (r: any) => boolean; onReverse?: (r: any, reason: string) => void; canReverse?: (r: any) => boolean}) {
   if (!rows.length) return <div style={{padding: 16, textAlign: 'center', color: '#64748b', fontSize: 12.5}}>No transactions in this period.</div>;
   return (
     <div style={{overflowX: 'auto'}}>
@@ -120,7 +120,7 @@ export function HistoryTable({rows, onReceipt, hasReceipt}: {rows: any[]; onRece
               <td style={{padding: '6px 8px', whiteSpace: 'nowrap'}}>{r.date}</td>
               <td style={{padding: '6px 8px'}}>{String(r.account).replace(/_/g, ' ')}</td>
               <td style={{padding: '6px 8px', textTransform: 'capitalize'}}>{r.type}</td>
-              <td style={{padding: '6px 8px'}}>{r.description}{r.vehicle ? ` · ${r.vehicle}` : ''}</td>
+              <td style={{padding: '6px 8px'}}>{r.description}{r.vehicle ? ` · ${r.vehicle}` : ''}{onReverse && !r.reversed && canReverse?.(r) && <button className="btn-reset" style={{height: 24, fontSize: 11, marginLeft: 6}} onClick={() => { const reason = window.prompt('Reason for reversing this entry? (history is kept)'); if (reason?.trim()) onReverse(r, reason.trim()); }}>Reverse</button>}</td>
               <td style={{padding: '6px 8px'}}>{r.reference}{onReceipt && hasReceipt?.(r) && <button className="btn-reset" style={{height: 24, fontSize: 11, marginLeft: 6}} onClick={() => onReceipt(r)}>Receipt</button>}</td>
               <td className="nums" style={{padding: '6px 8px', textAlign: 'right', color: Number(r.delta) < 0 ? '#b42318' : '#067647', whiteSpace: 'nowrap'}}>{Number(r.delta) > 0 ? '+' : ''}{Number(r.delta).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
             </tr>
