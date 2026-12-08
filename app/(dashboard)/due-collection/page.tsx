@@ -2,7 +2,7 @@
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {useState, useMemo, useEffect} from 'react';
 import {CircleDollarSign, AlertCircle, TrendingDown, Wrench, UserRound, CheckCircle2, ChevronUp, ChevronDown, ChevronsUpDown, ArrowUpRight, PhoneCall, History} from 'lucide-react';
-import {fetchDueCollection, recordClientCollection, recordOwnerPayment, recordDriverPayment, recordGaragePayment, fetchDueFollowUps, createDueFollowUp} from '@/lib/api';
+import {fetchDueCollection, recordClientCollection, recordOwnerPayment, recordDriverPayment, recordGaragePayment, fetchDueFollowUps, createDueFollowUp, updateDueFollowUpStatus} from '@/lib/api';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -23,6 +23,7 @@ interface ClientDue {
   paid: number;
   remaining: number;
   overdueDays: number;
+  aging?: Record<string, number>;
   status: 'overdue' | 'partial' | 'paid';
 }
 
@@ -284,32 +285,22 @@ function AgingSummary({clients}: {clients: ClientDue[]}) {
     {label: '61–90 days', color: '',            bg: '#fbe0de', fg: '#923830', amount: 0},
     {label: '90+ days',   color: '',            bg: '#f7d2ce', fg: '#7a2920', amount: 0},
   ];
-  clients.filter(c => c.remaining > 0).forEach(c => {
-    const d = c.overdueDays;
-    if      (d <= 30)  buckets[0].amount += c.remaining;
-    else if (d <= 60)  buckets[1].amount += c.remaining;
-    else if (d <= 90)  buckets[2].amount += c.remaining;
-    else               buckets[3].amount += c.remaining;
-  });
+  const keys = ['0-30', '31-60', '61-90', '90+'];
+  keys.forEach((k, i) => { buckets[i].amount = clients.reduce((sum, c) => sum + (c.aging?.[k] || 0), 0); });
+  const undated = clients.reduce((sum, c) => sum + (c.aging?.undated || 0), 0);
 
   return (
     <Card style={{padding:'18px 20px', marginTop:16}}>
-      <SectionHeading title="Due Aging Summary" subtitle="Customer receivables by overdue bracket"/>
+      <SectionHeading title="Due Aging Summary" subtitle={`Customer receivables by age past the due date${undated > 0 ? ` · ৳${undated.toLocaleString('en-US')} has no date on record` : ''}`}/>
       <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:12}}>
-        {buckets.map(b => (
+        {buckets.map((b, i) => (
           <div key={b.label} style={{background:b.bg, borderRadius:9, padding:'13px 15px'}}>
             <span style={{fontSize:10, fontWeight:700, color:b.fg, letterSpacing:'.06em', display:'block'}}>{b.label}</span>
             <strong style={{fontSize:20, color:b.fg, display:'block', marginTop:7, fontVariantNumeric:'tabular-nums'}}>
               ৳{b.amount.toLocaleString('en-US')}
             </strong>
             <small style={{fontSize:10, color:b.fg, opacity:.8}}>
-              {clients.filter(c => {
-                const d = c.overdueDays;
-                return b.label === '0–30 days'  ? (d <= 30 && c.remaining > 0) :
-                       b.label === '31–60 days' ? (d > 30 && d <= 60) :
-                       b.label === '61–90 days' ? (d > 60 && d <= 90) :
-                       d > 90;
-              }).length} client(s)
+              {clients.filter(c => (c.aging?.[keys[i]] || 0) > 0).length} client(s)
             </small>
           </div>
         ))}
@@ -784,6 +775,16 @@ export default function DueCollectionPage() {
     }
   }
 
+  async function handleCompleteFollowUp(id: string) {
+    try {
+      await updateDueFollowUpStatus(1, id, 'Completed');
+      setFollowUpsList(list => list.map(f => f.id === id ? { ...f, status: 'Completed' } : f));
+      setFollowUpError('');
+    } catch (err: any) {
+      setFollowUpError(err?.message || 'The follow-up could not be updated');
+    }
+  }
+
   async function handleSaveFollowUp() {
     if (!followUpTarget || !newNote.trim() || followUpTarget.kind === 'garage') return;
     setSubmittingFollowUp(true);
@@ -990,6 +991,9 @@ export default function DueCollectionPage() {
                       <p style={{margin:0,color:'#475569',fontSize:11.5}}>{f.notes}</p>
                       {(f.nextFollowUpDate || f.next_reminder_date) && (
                         <small style={{color:'#f79009',display:'block',marginTop:2}}>Next follow-up: {f.nextFollowUpDate || f.next_reminder_date}</small>
+                      )}
+                      {f.status !== 'Completed' && (
+                        <Button variant="outline" size="sm" onClick={() => handleCompleteFollowUp(f.id)}>Mark completed</Button>
                       )}
                     </div>
                   ))
