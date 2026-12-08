@@ -7,6 +7,7 @@ import {uploadPendingPhoto} from '@/lib/files';
 import {DriverFinancePanel} from '@/components/features/finance/driver-finance-panel';
 import {ReplacementsPanel} from '@/components/features/finance/replacements-panel';
 import {fetchDuties,fetchDrivers,createDriver,updateDriver,deleteDriver,fetchDriverAttendance,recordDriverAttendance,fetchVehicles} from '@/lib/api';
+import {generateSalaries} from '@/lib/finance-api';
 import {
   UserRound,
   CheckCircle2,
@@ -247,6 +248,26 @@ export default function DriversPage(){
     }
   }
 
+  // Shows what would be posted first; the server never posts a driver's month twice.
+  async function handleGenerateSalaries(){
+    const period = window.prompt('Generate salaries for which month? (YYYY-MM)', new Date().toISOString().slice(0,7));
+    if(!period) return;
+    try {
+      const plan: any = await generateSalaries(period, true);
+      if(!plan.created.length){ showToast(`Nothing to generate for ${plan.period}: ${plan.alreadyPosted.length} already posted`); return; }
+      const midMonth = plan.created.filter((r:any)=>r.joinedMidMonth).map((r:any)=>r.name);
+      const note = midMonth.length ? `
+
+Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : '';
+      if(!window.confirm(`Post ${plan.period} salary for ${plan.created.length} driver(s), total ৳${Number(plan.total).toLocaleString('en-US')}?${note}`)) return;
+      const done: any = await generateSalaries(period, false);
+      loadData();
+      showToast(`Salary posted for ${done.created.length} driver(s)`);
+    } catch (e:any) {
+      showToast(e?.message||'Salaries could not be generated');
+    }
+  }
+
   async function handleUpdateDriver(){
     if(!editDriver || !editDriver.name.trim() || !editDriver.phone.trim()) return;
     try {
@@ -294,6 +315,8 @@ export default function DriversPage(){
             <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage drivers, licenses, performance and duties from Neon DB</p>
           </div>
         </div>
+
+        <button className="btn-reset" onClick={handleGenerateSalaries} style={{height:40,marginLeft:'auto'}}>Generate monthly salaries</button>
 
         <button
           onClick={()=>setAddOpen(true)}
