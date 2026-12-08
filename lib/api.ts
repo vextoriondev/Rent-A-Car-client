@@ -379,6 +379,10 @@ export async function createExpense(orgId: number = 1, data: unknown) {
   return apiRequest(`/orgs/${orgId}/tasin-expenses`, { method: 'POST', body: JSON.stringify(data) });
 }
 
+export async function reverseExpense(orgId: number = 1, expenseId: number | string, reason: string) {
+  return apiRequest(`/orgs/${orgId}/tasin-expenses/${expenseId}/reverse`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
 export async function fetchGarages(orgId: number = 1) {
   return apiRequest(`/orgs/${orgId}/tasin-garages`);
 }

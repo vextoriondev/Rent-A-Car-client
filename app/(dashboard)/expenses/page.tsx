@@ -2,7 +2,8 @@
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {Receipt,Plus,Eye,CheckCircle2,X,ChevronLeft,ChevronRight,Search,Filter,PieChart as PieIcon} from 'lucide-react';
-import {fetchExpenses,createExpense,fetchVehicles,fetchFinancialAccounts} from '@/lib/api';
+import {fetchExpenses,createExpense,fetchVehicles,fetchFinancialAccounts,reverseExpense} from '@/lib/api';
+import {AttachmentPanel} from '@/components/features/files/attachment-panel';
 import {Expense,ExpenseCategory,PaymentMethod} from '@/lib/tasin-data';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -59,8 +60,11 @@ export default function ExpensesPage(){
             id: e.expenseId || `EXP-${String(e.id).padStart(3, '0')}`,
             date: e.date,
             category: e.category as ExpenseCategory,
-            title: e.title,
-            amount: Number(e.amount) || 0,
+            // a reversed expense stays listed but adds nothing to any total
+            title: e.reversed ? `${e.title} (reversed ৳${Number(e.amount).toLocaleString('en-US')})` : e.title,
+            amount: e.reversed ? 0 : Number(e.amount) || 0,
+            dbId: String(e.id),
+            canReverse: !!e.reversible && !e.reversed,
             paymentMethod: e.paymentMethod as PaymentMethod,
             account: '',                  // the server does not store a source account for expenses: show only what is recorded (payment method)
             paidTo: e.paidTo || '',
@@ -456,7 +460,7 @@ export default function ExpensesPage(){
 
     {/* View Expense Voucher Modal */}
     <Dialog open={!!viewExp} onOpenChange={o=>!o&&setViewExp(null)}>
-      <DialogContent style={{maxWidth:500}}>
+      <DialogContent style={{maxWidth:500,maxHeight:'90vh',overflowY:'auto'}}>
         <DialogHeader>
           <DialogTitle>Expense Voucher – {viewExp?.id}</DialogTitle>
           <DialogDescription>TASIN ENTERPRISE Payment Voucher</DialogDescription>
@@ -487,6 +491,21 @@ export default function ExpensesPage(){
                 <span className="field-label">Note</span>
                 <p style={{fontSize:12,color:'#4f6169'}}>{viewExp.note}</p>
               </div>
+            )}
+
+            {(viewExp as any).dbId&&(
+              <div style={{marginTop:12}}>
+                <AttachmentPanel key={(viewExp as any).dbId} entity="transaction" id={(viewExp as any).dbId} title="Receipts & bills" documentCategories={['receipt','bill','other']} showPhotos={false}/>
+              </div>
+            )}
+
+            {(viewExp as any).canReverse&&(
+              <Button variant="outline" style={{marginTop:12}} onClick={async()=>{
+                const reason=window.prompt('Reason for reversing this expense? The money returns to the account and both entries are kept.');
+                if(!reason?.trim()) return;
+                try { await reverseExpense(1,(viewExp as any).dbId,reason.trim()); setViewExp(null); loadExpenses(); setToast('Expense reversed'); }
+                catch(e:any){ setToast(e?.message||'The expense could not be reversed'); }
+              }}>Reverse expense</Button>
             )}
           </div>
         )}
