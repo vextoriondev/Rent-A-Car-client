@@ -1,6 +1,7 @@
 "use client";
 import {useState, useEffect, useMemo} from 'react';
 import {downloadXlsx} from '@/lib/xlsx';
+import {BankReconciliation} from '@/components/features/finance/bank-reconciliation';
 import {CustomTransactionDialog} from '@/components/features/finance/vehicle-payments';
 import Link from 'next/link';
 import {
@@ -523,6 +524,8 @@ export default function AccountsPage(){
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BankReconciliation accounts={accounts}/>
 
       {/* Toast notification */}
       {toast&&<div className="toast" role="status"><CheckCircle2 size={18}/>{toast}<button onClick={()=>setToast('')} aria-label="Dismiss"><X size={16}/></button></div>}

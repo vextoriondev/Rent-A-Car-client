@@ -400,9 +400,9 @@ export default function DriversPage(){
                     </td>
                     <td style={{padding:'6px 8px',color:'#64748b',fontSize:11}}>{d.vehicle}</td>
                     {(d.daily_records || []).map((r: any) => {
-                      const bg = r.status === 'Present' ? '#dcfce7' : r.status === 'On Duty' ? '#dbeafe' : r.status === 'Absent' ? '#fee2e2' : '#fef9c3';
-                      const fg = r.status === 'Present' ? '#166534' : r.status === 'On Duty' ? '#1e40af' : r.status === 'Absent' ? '#991b1b' : '#854d0e';
-                      const letter = r.status === 'Present' ? 'P' : r.status === 'On Duty' ? 'OD' : r.status === 'Absent' ? 'A' : 'L';
+                      const bg = r.status === 'Not recorded' ? '#f8fafc' : r.status === 'Present' ? '#dcfce7' : r.status === 'On Duty' ? '#dbeafe' : r.status === 'Absent' ? '#fee2e2' : '#fef9c3';
+                      const fg = r.status === 'Not recorded' ? '#94a3b8' : r.status === 'Present' ? '#166534' : r.status === 'On Duty' ? '#1e40af' : r.status === 'Absent' ? '#991b1b' : '#854d0e';
+                      const letter = r.status === 'Not recorded' ? '–' : r.status === 'Present' ? 'P' : r.status === 'On Duty' ? 'OD' : r.status === 'Absent' ? 'A' : 'L';
                       return (
                         <td key={r.day} style={{padding:'6px 2px',textAlign:'center'}}>
                           <span style={{display:'inline-block',width:22,height:22,lineHeight:'22px',borderRadius:4,fontSize:10,fontWeight:700,background:bg,color:fg}}>

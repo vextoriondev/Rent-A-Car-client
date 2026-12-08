@@ -2,14 +2,13 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Plus, Trash2, Printer} from 'lucide-react';
 import {Card} from '@/components/ui/card';
-import {apiRequest, fetchOwners, fetchClients, fetchVehicles} from '@/lib/api';
+import {fetchOwners, fetchClients, fetchVehicles, renewAgreement} from '@/lib/api';
 import {createTasinAgreement, fetchTasinAgreements, updateTasinAgreement} from '@/lib/finance-api';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
 import {Field, FormDialog, Input, NativeSelect, errText, taka, todayISO} from './common';
 
 type Tab = 'all' | 'client' | 'owner';
 const TAB_LABEL: Record<Tab, string> = {all: 'All Agreements', client: 'Client Agreements', owner: 'Owner Agreements'};
-void apiRequest;
 
 /** Client / Owner agreements with an Agreement Type selector and a dynamic list of custom Terms & Conditions. */
 export function TasinAgreements() {
@@ -20,6 +19,7 @@ export function TasinAgreements() {
   const [loading, setLoading] = useState(true);
   const [dlg, setDlg] = useState<null | {id?: number}>(null);
   const [view, setView] = useState<any>(null);
+  const [renew, setRenew] = useState<any>(null);
   const [toast, setToast] = useState('');
 
   const latest = useRef(0);
@@ -62,6 +62,7 @@ export function TasinAgreements() {
                 <td style={{padding: '8px 10px', whiteSpace: 'nowrap'}}>
                   <button className="btn-reset" style={{height: 26, fontSize: 11}} onClick={() => setView(a)}>View</button>{' '}
                   {a.status === 'draft' && <button className="btn-reset" style={{height: 26, fontSize: 11}} onClick={() => setDlg({id: a.id})}>Edit</button>}
+                  {a.status !== 'ended' && a.endDate && <>{' '}<button className="btn-reset" style={{height: 26, fontSize: 11}} onClick={() => setRenew(a)}>Renew</button></>}
                 </td>
               </tr>))}
           </tbody>
@@ -69,7 +70,26 @@ export function TasinAgreements() {
       </div>
       {dlg && <AgreementDialog key={dlg.id ?? 'new'} existing={rows.find(r => r.id === dlg.id)} defaultType={tab === 'owner' ? 'owner' : 'client'} onClose={() => setDlg(null)} onDone={() => { setDlg(null); setToast('Agreement saved'); setTimeout(() => setToast(''), 3500); load(); }} />}
       {view && <ViewDialog a={view} onClose={() => setView(null)} />}
+      {renew && <RenewDialog a={renew} onClose={() => setRenew(null)} onDone={() => { setRenew(null); setToast('Agreement renewed. The new draft is in the list.'); setTimeout(() => setToast(''), 3500); load(); }} />}
     </Card>
+  );
+}
+
+function RenewDialog({a, onClose, onDone}: {a: any; onClose: () => void; onDone: () => void}) {
+  const next = (iso: string, days: number) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+  const [start, setStart] = useState(next(a.endDate, 1));
+  const [end, setEnd] = useState(next(a.endDate, 365));
+  const [amount, setAmount] = useState(String(Number(a.monthlyAmount)));
+  return (
+    <FormDialog open onOpenChange={o => !o && onClose()} title={`Renew: ${a.title}`} description="The current agreement is marked ended and kept. A new draft is created with the same party, vehicle and terms." submitLabel="Renew"
+      disabled={!start || !end || end < start}
+      onSubmit={async () => { try { await renewAgreement(1, a.id, {new_start_date: start, new_end_date: end, new_monthly_rent: Number(amount || 0)}); onDone(); return null; } catch (e) { return errText(e); } }}>
+      <div className="form-grid">
+        <Field label="New start date *"><Input type="date" value={start} onChange={e => setStart(e.target.value)} /></Field>
+        <Field label="New end date *"><Input type="date" value={end} onChange={e => setEnd(e.target.value)} /></Field>
+        <Field label="Monthly amount (৳)"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+      </div>
+    </FormDialog>
   );
 }
 

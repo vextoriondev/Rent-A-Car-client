@@ -6,7 +6,7 @@ import {
   Filter, Car, Users, TrendingUp, AlertCircle, Clock, CheckCheck,
   ChevronUp, ChevronDown, ChevronsUpDown, X, Search, Send, Smartphone,
 } from 'lucide-react';
-import {fetchDuties, createDuty, updateDuty, updateDutyStatus, fetchClients, fetchVehicles, fetchDrivers, dispatchTripSheet} from '@/lib/api';
+import {fetchDuties, createDuty, updateDuty, updateDutyStatus, fetchClients, fetchVehicles, fetchDrivers, dispatchTripSheet, fetchDutyDispatches} from '@/lib/api';
 import {
   Duty, DutyStatus, DutyType,
 } from '@/lib/tasin-data';
@@ -196,7 +196,7 @@ export default function DutiesPage() {
   const [confirmAction, setConfirmAction] = useState<{type: 'start'|'complete'|'cancel'; duty: Duty} | null>(null);
   const [dispatchDuty, setDispatchDuty] = useState<(Duty & { rawId?: number }) | null>(null);
   const [dispatchChannel, setDispatchChannel] = useState<'whatsapp' | 'sms'>('whatsapp');
-  const [dispatchPhone, setDispatchPhone] = useState('');
+  const [dispatchHistory, setDispatchHistory] = useState<any[]>([]);
   const [dispatchNotes, setDispatchNotes] = useState('');
   const [dispatchLoading, setDispatchLoading] = useState(false);
 
@@ -431,24 +431,26 @@ export default function DutiesPage() {
   const openDispatch = (duty: Duty & { rawId?: number }) => {
     setDispatchDuty(duty);
     setDispatchChannel('whatsapp');
-    setDispatchPhone(duty.customerContact || '');
-    setDispatchNotes(`Duty Assignment ${duty.id}: Route ${duty.pickupLocation} -> ${duty.destination}. Vehicle: ${duty.vehicleReg}. Driver: ${duty.driverName}. Agreed Rent: ${formatMoney(duty.agreedRent)}.`);
+    setDispatchHistory([]);
+    if (duty.rawId) fetchDutyDispatches(1, duty.rawId).then((rows: any) => setDispatchHistory(Array.isArray(rows) ? rows : [])).catch(() => {});
+    setDispatchNotes(`Duty Assignment ${duty.id}: Route ${duty.pickupLocation} -> ${duty.destination}. Vehicle: ${duty.vehicleReg}. Driver: ${duty.driverName}. Date: ${duty.date}.`);
   };
 
   const handleSendDispatch = async () => {
     if (!dispatchDuty) return;
     setDispatchLoading(true);
+    // opened before the request so the browser treats it as the result of this click
+    const win = dispatchChannel === 'whatsapp' ? window.open('', '_blank') : null;
     try {
       const dutyNumericId = dispatchDuty.rawId || parseInt(dispatchDuty.id.replace(/\D/g, '')) || 1;
-      await dispatchTripSheet(1, dutyNumericId, {
-        channel: dispatchChannel,
-        recipient_phone: dispatchPhone,
-        notes: dispatchNotes,
-      });
-      showToast(`✓ Trip sheet dispatched to ${dispatchPhone} via ${dispatchChannel.toUpperCase()}`);
+      const prepared = await dispatchTripSheet(1, dutyNumericId, {channel: dispatchChannel, notes: dispatchNotes});
+      if (win) win.location.href = prepared.link;
+      else window.location.href = prepared.link;
+      showToast(`Message prepared for ${prepared.driver_phone}. Press send in your ${dispatchChannel === 'whatsapp' ? 'WhatsApp' : 'SMS app'}.`);
       setDispatchDuty(null);
     } catch (err: any) {
-      showToast(`❌ Dispatch failed: ${err.message || 'Error sending'}`);
+      win?.close();
+      showToast(`❌ ${err.message || 'Could not prepare the trip sheet'}`);
     } finally {
       setDispatchLoading(false);
     }
@@ -984,7 +986,7 @@ export default function DutiesPage() {
               <Send size={18} style={{color:'#2e7f96'}}/> Dispatch Trip Sheet – {dispatchDuty?.id}
             </DialogTitle>
             <DialogDescription>
-              Transmit verified duty slip and driver dispatch instructions via WhatsApp or SMS.
+              Opens WhatsApp or your SMS app with the message for the assigned driver. You press send; the system does not send it for you.
             </DialogDescription>
           </DialogHeader>
 
@@ -1000,14 +1002,6 @@ export default function DutiesPage() {
                       <SelectItem value="sms">SMS Text Alert</SelectItem>
                     </SelectContent>
                   </Select>
-                </label>
-                <label style={{fontSize:12,fontWeight:600,display:'flex',flexDirection:'column',gap:4}}>
-                  Recipient Phone
-                  <Input
-                    placeholder="017XXXXXXXX"
-                    value={dispatchPhone}
-                    onChange={e=>setDispatchPhone(e.target.value)}
-                  />
                 </label>
               </div>
 
@@ -1043,13 +1037,19 @@ export default function DutiesPage() {
                   }}
                 />
               </label>
+              {dispatchHistory.length > 0 && (
+                <div style={{fontSize:12}}>
+                  <b>Dispatch history</b>
+                  {dispatchHistory.map((h:any) => <div key={h.id} style={{color:'#6a7c83'}}>{new Date(h.sentAt).toLocaleString()} · {h.channel} · {h.driverPhone} · prepared</div>)}
+                </div>
+              )}
             </div>
           )}
 
           <DialogFooter style={{marginTop:8}}>
             <Button variant="outline" onClick={()=>setDispatchDuty(null)} disabled={dispatchLoading}>Cancel</Button>
-            <Button onClick={handleSendDispatch} disabled={dispatchLoading || !dispatchPhone}>
-              {dispatchLoading ? 'Dispatching...' : `Send via ${dispatchChannel.toUpperCase()}`}
+            <Button onClick={handleSendDispatch} disabled={dispatchLoading}>
+              {dispatchLoading ? 'Preparing...' : dispatchChannel === 'whatsapp' ? 'Open WhatsApp' : 'Open SMS app'}
             </Button>
           </DialogFooter>
         </DialogContent>
