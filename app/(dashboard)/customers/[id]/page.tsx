@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { fetchClientProfile, createInvoice, recordInvoicePayment, recordClientCollection, fetchFinancialAccounts, fetchInvoice, fetchCompanyProfile } from '@/lib/api';
+import { fetchClientProfile, createInvoice, recordInvoicePayment, recordClientCollection, fetchFinancialAccounts, fetchInvoice, fetchCompanyProfile, voidInvoice, reverseInvoicePayment } from '@/lib/api';
 import { printDoc } from '@/lib/print-doc';
 import { AttachmentPanel } from '@/components/features/files/attachment-panel';
 
@@ -130,8 +130,8 @@ export default function CustomerProfilePage() {
         customAmount: ''
       });
       loadData();
-    } catch {
-      showToast('Error creating invoice');
+    } catch (e: any) {
+      showToast(e?.message || 'Error creating invoice');
     }
   };
 
@@ -151,8 +151,8 @@ export default function CustomerProfilePage() {
       setPayModalOpen(false);
       setSelectedInvoice(null);
       loadData();
-    } catch {
-      showToast('Error recording invoice payment');
+    } catch (e: any) {
+      showToast(e?.message || 'Error recording invoice payment');
     }
   };
 
@@ -170,8 +170,8 @@ export default function CustomerProfilePage() {
       showToast(`Collected ${fmt(Number(collectForm.amount))} from ${client.name}`);
       setCollectModalOpen(false);
       loadData();
-    } catch {
-      showToast('Error recording collection');
+    } catch (e: any) {
+      showToast(e?.message || 'Error recording collection');
     }
   };
 
@@ -186,6 +186,31 @@ export default function CustomerProfilePage() {
       setCompany(prof);
     } catch (e: any) {
       setInvoiceError(e?.message || 'Could not load the invoice details');
+    }
+  }
+  async function cancelInvoice(inv: any) {
+    const reason = window.prompt(`Cancel ${inv.invoiceNumber}? The amount is removed from the client's due and its duties can be billed again.
+Reason:`);
+    if (!reason?.trim()) return;
+    try {
+      await voidInvoice(1, inv.id, reason.trim());
+      showToast(`${inv.invoiceNumber} cancelled`);
+      loadData();
+    } catch (e: any) {
+      showToast(e?.message || 'Could not cancel the invoice');
+    }
+  }
+  async function undoPayment(p: any) {
+    const reason = window.prompt(`Reverse payment ${p.paymentId} of ${p.amount}? The client will owe it again and the money leaves the account.
+Reason:`);
+    if (!reason?.trim()) return;
+    try {
+      await reverseInvoicePayment(1, selectedInvoice.id, p.id, reason.trim());
+      showToast(`Payment ${p.paymentId} reversed`);
+      setViewInvoiceModalOpen(false);
+      loadData();
+    } catch (e: any) {
+      setInvoiceError(e?.message || 'Could not reverse the payment');
     }
   }
   const money = (v: number | string) => '৳ ' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
@@ -357,6 +382,9 @@ export default function CustomerProfilePage() {
                               <Button size="sm" variant="outline" onClick={() => { setSelectedInvoice(inv); setPayModalOpen(true); }}>
                                 Pay
                               </Button>
+                            )}
+                            {inv.status !== 'Cancelled' && Number(inv.paidAmount) === 0 && (
+                              <Button size="sm" variant="ghost" onClick={() => cancelInvoice(inv)}>Cancel</Button>
                             )}
                             <Button size="sm" variant="ghost" title="View / print invoice" onClick={() => openInvoice(inv)}>
                               <Printer size={14} />
@@ -721,7 +749,14 @@ export default function CustomerProfilePage() {
                   {(selectedInvoice.payments || []).map((p: any) => (
                     <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, padding: '4px 0', borderBottom: '1px solid #f1f5f9' }}>
                       <span>{p.date} · {p.method}{p.reference ? ` · ${p.reference}` : ''} · <b>{fmt(p.amount)}</b></span>
-                      <Button size="sm" variant="outline" onClick={() => printReceipt(p)}>Print receipt</Button>
+                      {Number(p.amount) > 0 && (
+                        <span style={{ display: 'flex', gap: 6 }}>
+                          <Button size="sm" variant="outline" onClick={() => printReceipt(p)}>Print receipt</Button>
+                          {!(selectedInvoice.payments || []).some((r: any) => r.reference === `REV ${p.paymentId}`) && (
+                            <Button size="sm" variant="ghost" onClick={() => undoPayment(p)}>Reverse</Button>
+                          )}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -59,7 +59,29 @@ export function currentOrgId(): Promise<number> {
 }
 export function resetOrgId() { orgIdPromise = null; }
 
-export async function apiRequest(path: string, init?: RequestInit) {
+// Duplicate protection for every screen: while a POST is in flight an identical one (double click, double submit) joins it instead
+// of being sent again, and if the outcome is unknown (connection lost) the retry carries the same Idempotency-Key.
+const inFlight = new Map<string, Promise<any>>();
+const unsettledKeys = new Map<string, string>();
+
+export function apiRequest(path: string, init?: RequestInit): Promise<any> {
+  if (init?.method !== 'POST' || typeof window === 'undefined' || typeof init.body !== 'string') return send(path, init);
+  const signature = `${path} ${init.body}`;
+  const running = inFlight.get(signature);
+  if (running) return running;
+  const key = unsettledKeys.get(signature) || crypto.randomUUID();
+  unsettledKeys.set(signature, key);
+  const request = send(path, { ...init, headers: { 'Idempotency-Key': key, ...init.headers } })
+    .then(
+      result => { unsettledKeys.delete(signature); return result; },
+      error => { if (error instanceof ApiError && error.status < 500) unsettledKeys.delete(signature); throw error; },
+    )
+    .finally(() => inFlight.delete(signature));
+  inFlight.set(signature, request);
+  return request;
+}
+
+async function send(path: string, init?: RequestInit) {
   const method = init?.method || 'GET';
   if (typeof window !== 'undefined' && /^\/?orgs\/1(\/|$)/.test(path)) {
     const id = await currentOrgId();
@@ -553,6 +575,14 @@ export async function fetchInvoice(orgId: number = 1, invoiceId: number | string
 
 export async function recordInvoicePayment(orgId: number = 1, invoiceId: number | string, data: unknown) {
   return apiRequest(`/orgs/${orgId}/tasin-invoices/${invoiceId}/payments`, { method: 'POST', body: JSON.stringify(data) });
+}
+
+export async function voidInvoice(orgId: number = 1, invoiceId: number | string, reason: string) {
+  return apiRequest(`/orgs/${orgId}/tasin-invoices/${invoiceId}/void`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
+export async function reverseInvoicePayment(orgId: number = 1, invoiceId: number | string, paymentId: number | string, reason: string) {
+  return apiRequest(`/orgs/${orgId}/tasin-invoices/${invoiceId}/payments/${paymentId}/reverse`, { method: 'POST', body: JSON.stringify({ reason }) });
 }
 
 // ─── MODULE 14: ADVANCED REPORTS ─────────────────────────────────────────────
