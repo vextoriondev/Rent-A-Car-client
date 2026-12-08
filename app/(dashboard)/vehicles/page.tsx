@@ -55,6 +55,35 @@ interface VehicleRecord {
   driverId?: string;
 }
 
+const BLANK_EXTRA = { category: 'Sedan', color: '', chassisNo: '', engineNo: '', agreementStart: '', agreementEnd: '' };
+type ExtraVehicle = typeof BLANK_EXTRA;
+
+// Blank dates are left out so the server keeps (or defaults) them instead of receiving an invalid date.
+const extraPayload = (v: Partial<ExtraVehicle>) => ({
+  category: v.category || 'Sedan', color: v.color || '', chassis_no: v.chassisNo || '', engine_no: v.engineNo || '',
+  ...(v.agreementStart ? { agreement_start: v.agreementStart } : {}),
+  ...(v.agreementEnd ? { agreement_end: v.agreementEnd } : {}),
+});
+
+function ExtraVehicleFields({ value, onChange }: { value: Partial<ExtraVehicle>; onChange: (patch: Partial<ExtraVehicle>) => void }) {
+  const field = (key: keyof ExtraVehicle, label: string, type = 'text') => (
+    <label>
+      <span className="field-label">{label}</span>
+      <Input type={type} value={value[key] || ''} onChange={e => onChange({ [key]: e.target.value })}/>
+    </label>
+  );
+  return (
+    <>
+      {field('category', 'Category (Sedan, Microbus, SUV...)')}
+      {field('color', 'Colour')}
+      {field('chassisNo', 'Chassis No.')}
+      {field('engineNo', 'Engine No.')}
+      {field('agreementStart', 'Agreement start', 'date')}
+      {field('agreementEnd', 'Agreement end', 'date')}
+    </>
+  );
+}
+
 export default function VehiclesPage(){
   const [vehicles,setVehicles]=useState<VehicleRecord[]>([]);
   const [loading,setLoading]=useState(true);
@@ -79,7 +108,8 @@ export default function VehiclesPage(){
     driverId:'',
     driver:'Unassigned',
     status:'Available' as VehicleRecord['status'],
-    monthlyRent:0
+    monthlyRent:0,
+    ...BLANK_EXTRA
   });
   const [ownerList,setOwnerList]=useState<{id:string;name:string}[]>([]);
   const [driverList,setDriverList]=useState<{id:string;name:string}[]>([]);
@@ -112,6 +142,8 @@ export default function VehiclesPage(){
             photoUrl: v.photoUrl || '',
             thumbUrl: v.thumbUrl || '',
             ownerId: v.ownerId ? String(v.ownerId) : '',
+            category: v.category || '', color: v.color || '', chassisNo: v.chassisNo || '', engineNo: v.engineNo || '',
+            agreementStart: v.agreementStart || '', agreementEnd: v.agreementEnd || '',
             driverId: v.driverId ? String(v.driverId) : '',
           }));
           setVehicles(mapped);
@@ -147,6 +179,7 @@ export default function VehiclesPage(){
         brand: editVeh.brand,
         year: Number(editVeh.year) || 0,
         status: editVeh.status,
+        ...extraPayload(editVeh),
         monthly_rent: Number(editVeh.monthlyRent) || 0,
         owner_id: editVeh.ownerId ? Number(editVeh.ownerId) : undefined,
         driver_id: editVeh.driverId ? Number(editVeh.driverId) : undefined
@@ -155,8 +188,8 @@ export default function VehiclesPage(){
       setEditOpen(false);
       setEditVeh(null);
       showToast(`Vehicle ${editVeh.regNo} updated successfully`);
-    } catch {
-      showToast('Error updating vehicle in database');
+    } catch (e:any) {
+      showToast(e?.message||'Error updating vehicle in database');
     }
   }
 
@@ -230,7 +263,7 @@ export default function VehiclesPage(){
       model: newVeh.model,
       brand: newVeh.brand,
       year: Number(newVeh.year)||0,
-      category: 'Sedan',
+      ...extraPayload(newVeh),
       status: newVeh.status,
       monthly_rent: Number(newVeh.monthlyRent)||0,
     };
@@ -240,7 +273,7 @@ export default function VehiclesPage(){
       setNewPhoto(null);
       loadData();
       setAddOpen(false);
-      setNewVeh({regNo:'',model:'',brand:'',year:0,owner:'',ownerId:'',driverId:'',driver:'Unassigned',status:'Available',monthlyRent:0});
+      setNewVeh({regNo:'',model:'',brand:'',year:0,owner:'',ownerId:'',driverId:'',driver:'Unassigned',status:'Available',monthlyRent:0,...BLANK_EXTRA});
       showToast(photoErr ? `Vehicle ${payload.registration} saved, but the photo failed: ${photoErr}` : `Vehicle ${payload.registration} saved to database`);
     } catch (e:any) {
       setAddError(e?.message||'Error saving vehicle to database');
@@ -711,7 +744,7 @@ export default function VehiclesPage(){
 
       {/* Add Vehicle Modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:560,maxHeight:'90vh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Add New Fleet Vehicle</DialogTitle>
             <DialogDescription>Register a new car under TASIN ENTERPRISE operations into Neon DB.</DialogDescription>
@@ -780,6 +813,7 @@ export default function VehiclesPage(){
                   </SelectContent>
                 </Select>
               </label>
+              <ExtraVehicleFields value={newVeh} onChange={p=>setNewVeh(f=>({...f,...p}))}/>
             </div>
           </div>
 
@@ -792,7 +826,7 @@ export default function VehiclesPage(){
 
       {/* Edit Vehicle Modal */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:560,maxHeight:'90vh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Edit Vehicle Details</DialogTitle>
             <DialogDescription>Modify parameters for {editVeh?.regNo} in Neon DB.</DialogDescription>
@@ -861,6 +895,7 @@ export default function VehiclesPage(){
                     </SelectContent>
                   </Select>
                 </label>
+                <ExtraVehicleFields value={editVeh} onChange={p=>setEditVeh((f: any)=>({...f,...p}))}/>
               </div>
             </div>
           )}

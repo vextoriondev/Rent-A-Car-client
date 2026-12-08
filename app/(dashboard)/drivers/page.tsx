@@ -6,7 +6,7 @@ import {Avatar,ProfilePhoto} from '@/components/features/files/profile-photo';
 import {uploadPendingPhoto} from '@/lib/files';
 import {DriverFinancePanel} from '@/components/features/finance/driver-finance-panel';
 import {ReplacementsPanel} from '@/components/features/finance/replacements-panel';
-import {fetchDuties,fetchDrivers,createDriver,updateDriver,deleteDriver,fetchDriverAttendance,recordDriverAttendance} from '@/lib/api';
+import {fetchDuties,fetchDrivers,createDriver,updateDriver,deleteDriver,fetchDriverAttendance,recordDriverAttendance,fetchVehicles} from '@/lib/api';
 import {
   UserRound,
   CheckCircle2,
@@ -44,6 +44,8 @@ interface DriverRecord {
   licenseType: string;
   experience: string;
   salary: number;
+  dailyAllowance?: number;
+  assignedVehicleId?: string;
   advanceDue: number;
   fuelGasDue: number;
   status: 'Active' | 'On Leave' | 'Inactive';
@@ -72,6 +74,10 @@ export default function DriversPage(){
   const [editDriver,setEditDriver]=useState<any>(null);
   const [panelRequest,setPanelRequest]=useState<'salary'|null>(null);
   const [duties,setDuties]=useState<any[]>([]);
+  const [vehicleList,setVehicleList]=useState<{id:string;regNo:string}[]>([]);
+  useEffect(()=>{
+    fetchVehicles(1).then((r:any)=>Array.isArray(r)&&setVehicleList(r.filter((v:any)=>v.status!=='Inactive').map((v:any)=>({id:String(v.id),regNo:v.registration})))).catch(()=>{});
+  },[]);
   const [newDriver,setNewDriver]=useState({
     name:'',
     phone:'',
@@ -151,6 +157,8 @@ export default function DriversPage(){
             licenseType: d.licenseType || 'Professional',
             experience: d.joiningDate ? `${Math.max(0, Math.floor((Date.now() - new Date(d.joiningDate).getTime()) / 31557600000))} yr(s) with us` : '—',
             salary: Number(d.monthlySalary) || 0,
+            dailyAllowance: Number(d.dailyAllowance) || 0,
+            assignedVehicleId: d.assignedVehicleId || '',
             advanceDue: Number(d.advanceDue) || 0,
             fuelGasDue: Number(d.fuelGasDue) || 0,
             status: (d.status === 'Active' || d.status === 'On Leave' ? d.status : d.status === 'Inactive' ? 'Inactive' : 'Active') as DriverRecord['status'],
@@ -248,14 +256,17 @@ export default function DriversPage(){
         license_no: editDriver.licenseNo === '—' ? '' : (editDriver.licenseNo || ''),
         license_type: editDriver.licenseType || 'Professional',
         present_address: editDriver.address === '—' ? '' : (editDriver.address || ''),
-        status: editDriver.status || 'Active'
+        status: editDriver.status || 'Active',
+        monthly_salary: String(editDriver.salary || 0),
+        daily_allowance: String(editDriver.dailyAllowance || 0),
+        ...(editDriver.assignedVehicleId ? {assigned_vehicle_id: Number(editDriver.assignedVehicleId)} : {})
       });
       loadData();
       setEditOpen(false);
       setEditDriver(null);
       showToast(`Driver ${editDriver.name} updated successfully`);
-    } catch {
-      showToast('Error updating driver in database');
+    } catch (e:any) {
+      showToast(e?.message||'Error updating driver in database');
     }
   }
 
@@ -812,6 +823,18 @@ export default function DriversPage(){
                       <SelectItem value="On Leave">On Leave</SelectItem>
                       <SelectItem value="Inactive">Inactive</SelectItem>
                     </SelectContent>
+                  </Select>
+                </label>
+              </div>
+
+              <div className="form-grid">
+                <label><span className="field-label">Monthly salary (৳)</span><Input type="number" min="0" value={editDriver.salary ?? 0} onChange={e=>setEditDriver((f: any)=>({...f,salary:e.target.value}))}/></label>
+                <label><span className="field-label">Daily allowance (৳)</span><Input type="number" min="0" value={editDriver.dailyAllowance ?? 0} onChange={e=>setEditDriver((f: any)=>({...f,dailyAllowance:e.target.value}))}/></label>
+                <label>
+                  <span className="field-label">Assigned vehicle</span>
+                  <Select value={editDriver.assignedVehicleId || ''} onValueChange={v=>setEditDriver((f: any)=>({...f,assignedVehicleId:v}))}>
+                    <SelectTrigger><SelectValue placeholder="No vehicle"/></SelectTrigger>
+                    <SelectContent>{vehicleList.map(v=><SelectItem key={v.id} value={v.id}>{v.regNo}</SelectItem>)}</SelectContent>
                   </Select>
                 </label>
               </div>

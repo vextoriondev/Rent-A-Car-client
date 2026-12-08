@@ -377,6 +377,10 @@ export async function recordGaragePayment(orgId: number = 1, garageId: number | 
   return apiRequest(`/orgs/${orgId}/tasin-garages/${garageId}/payments`, { method: 'POST', body: JSON.stringify(data) });
 }
 
+export async function updateGarageContact(orgId: number = 1, garageId: number | string, data: unknown) {
+  return apiRequest(`/orgs/${orgId}/tasin-garages/${garageId}/contact`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
 export async function deleteGarage(orgId: number = 1, garageId: number | string) {
   return apiRequest(`/orgs/${orgId}/tasin-garages/${garageId}`, { method: 'DELETE' });
 }

@@ -8,6 +8,8 @@ import {
   deleteMaintenance,
   fetchGarages,
   createGarage,
+  updateGarageContact,
+  deleteGarage,
   recordGaragePayment,
   fetchVehicles,
   fetchSpareParts,
@@ -245,6 +247,31 @@ export default function MaintenancePage(){
       showToast(`Garage ${newGarage.name} registered successfully`);
     } catch (e: any) {
       showToast(e?.message || 'Error registering garage');
+    }
+  }
+
+  async function handleEditGarage(g: any) {
+    const mobile = window.prompt(`Mobile number of ${g.name}`, g.mobile || '');
+    if (!mobile?.trim()) return;
+    const email = window.prompt(`Email of ${g.name} (optional)`, g.email || '');
+    if (email === null) return;
+    try {
+      await updateGarageContact(1, g.id, { mobile: mobile.trim(), email: email.trim() });
+      await loadData();
+      showToast(`${g.name} updated`);
+    } catch (e: any) {
+      showToast(e?.message || 'Error updating garage');
+    }
+  }
+
+  async function handleDeactivateGarage(g: any) {
+    if (!window.confirm(`Mark ${g.name} as inactive? Its bills and payments are kept.`)) return;
+    try {
+      await deleteGarage(1, g.id);
+      await loadData();
+      showToast(`${g.name} marked inactive`);
+    } catch (e: any) {
+      showToast(e?.message || 'Error deactivating garage');
     }
   }
 
@@ -606,7 +633,7 @@ export default function MaintenancePage(){
               ) : (
                 garagesList.map((g, i) => (
                   <tr key={g.id || i} style={{borderBottom:'1px solid #f8fafc',height:42}}>
-                    <td style={{padding:'0 12px',fontWeight:700,color:'#0f172a'}}>{g.name}</td>
+                    <td style={{padding:'0 12px',fontWeight:700,color:'#0f172a'}}>{g.name}{g.status === 'Inactive' ? ' (inactive)' : ''}</td>
                     <td style={{padding:'0 12px',color:'#475569'}}>{g.contactPerson || 'N/A'}</td>
                     <td style={{padding:'0 12px',color:'#475569'}}>{g.mobile}</td>
                     <td style={{padding:'0 12px'}}>
@@ -632,6 +659,10 @@ export default function MaintenancePage(){
                         >
                           <Wallet size={12}/> Pay Bill
                         </Button>
+                        <Button size="sm" variant="outline" style={{height:28,fontSize:11}} onClick={() => handleEditGarage(g)}>Edit</Button>
+                        {g.status !== 'Inactive' && (
+                          <Button size="sm" variant="outline" style={{height:28,fontSize:11}} onClick={() => handleDeactivateGarage(g)}>Deactivate</Button>
+                        )}
                       </div>
                     </td>
                   </tr>
