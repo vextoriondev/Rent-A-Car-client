@@ -36,6 +36,8 @@ export const payOwnerLedger = (id: number | string, body: unknown, key: string) 
 export const collectClientLedger = (id: number | string, body: unknown, key: string) => post(`/clients/${id}/ledger-payments`, body, key);
 export const previewRent = (period: string, ownerId?: number | string) => get('/rent-accruals/preview', {period, owner_id: ownerId});
 export const accrueRent = (period: string, ownerId?: number | string, vehicleIds?: number[]) => post('/rent-accruals', {period, owner_id: ownerId, vehicle_ids: vehicleIds});
+export const generateAllowances = (period: string, dryRun: boolean, driverId?: number | string) => post('/allowance-runs', {period, dry_run: dryRun, driver_id: driverId});
+export const reverseAllowanceRun = (entryId: number | string, reason: string) => post(`/allowance-runs/${entryId}/reverse`, {reason});
 export const generateSalaries = (period: string, dryRun: boolean) => post('/salary-accruals', {period, dry_run: dryRun});
 export const reverseRentAccrual = (id: number | string, reason: string) => post(`/rent-accruals/${id}/reverse`, {reason});
 

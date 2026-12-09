@@ -132,6 +132,8 @@ export function FinanceSettingsCard() {
           <option value="driver_owes">Company gives money to driver (driver owes)</option><option value="company_owes">Driver pays, company reimburses</option></NativeSelect></Field>
         <Field label="Fuel/Gas default settlement"><NativeSelect value={s.fuelDefaultSettlement} onChange={v => save({fuel_default_settlement: v})}>
           <option value="carry_forward">Carry forward as outstanding</option><option value="cash">Settle separately in cash</option><option value="salary_deduction">Deduct from salary</option></NativeSelect></Field>
+        <Field label="Driver daily allowance" hint="The rate is set on each driver. Automatic modes pay only completed duties / present days, once per record."><NativeSelect value={s.allowanceMode || 'manual'} onChange={v => save({allowance_mode: v})}>
+          <option value="manual">Manual entry only</option><option value="per_duty">Automatic – per completed duty</option><option value="per_attendance">Automatic – per present attendance day</option></NativeSelect></Field>
       </div>}
       {busy && <span style={{fontSize: 12, color: '#64748b'}}>Saving…</span>}
     </Card>

@@ -7,7 +7,7 @@ import {uploadPendingPhoto} from '@/lib/files';
 import {DriverFinancePanel} from '@/components/features/finance/driver-finance-panel';
 import {ReplacementsPanel} from '@/components/features/finance/replacements-panel';
 import {fetchDuties,fetchDrivers,createDriver,updateDriver,deleteDriver,fetchDriverAttendance,recordDriverAttendance,fetchVehicles} from '@/lib/api';
-import {generateSalaries} from '@/lib/finance-api';
+import {generateSalaries,generateAllowances} from '@/lib/finance-api';
 import {
   UserRound,
   CheckCircle2,
@@ -268,6 +268,24 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
     }
   }
 
+  // Daily allowance for one month (per duty or per attendance day, set in Settings). Preview first; repeating adds only new eligible records.
+  async function handleGenerateAllowances(){
+    const period = window.prompt('Generate daily allowances for which month? (YYYY-MM)', new Date().toISOString().slice(0,7));
+    if(!period) return;
+    try {
+      const plan: any = await generateAllowances(period, true);
+      const missing = plan.missingRate?.length ? ` No allowance rate set for: ${plan.missingRate.map((r:any)=>r.name).join(', ')}.` : '';
+      const cancelled = plan.cancelledAfterPosting?.length ? ` ${plan.cancelledAfterPosting.length} already-added allowance(s) belong to duties cancelled later; correct them by reversing that allowance entry.` : '';
+      if(!plan.created.length){ showToast(`No new eligible duties/days for ${plan.period}.${missing}${cancelled}`); return; }
+      if(!window.confirm(`Add ${plan.mode==='per_duty'?'duty':'attendance'} allowance for ${plan.created.length} driver(s), total ৳${Number(plan.total).toLocaleString('en-US')}? It joins their salary payable.${missing}${cancelled}`)) return;
+      const done: any = await generateAllowances(period, false);
+      loadData();
+      showToast(`Allowance added for ${done.created.length} driver(s)`);
+    } catch (e:any) {
+      showToast(e?.message||'Allowances could not be generated');
+    }
+  }
+
   async function handleUpdateDriver(){
     if(!editDriver || !editDriver.name.trim() || !editDriver.phone.trim()) return;
     try {
@@ -317,6 +335,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
         </div>
 
         <button className="btn-reset" onClick={handleGenerateSalaries} style={{height:40,marginLeft:'auto'}}>Generate monthly salaries</button>
+        <button className="btn-reset" onClick={handleGenerateAllowances} style={{height:40}}>Generate daily allowances</button>
 
         <button
           onClick={()=>setAddOpen(true)}
