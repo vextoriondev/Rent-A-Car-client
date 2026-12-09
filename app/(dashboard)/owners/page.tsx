@@ -8,6 +8,7 @@ import {errText} from '@/components/features/finance/common';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
 import {Avatar,ProfilePhoto} from '@/components/features/files/profile-photo';
 import {uploadPendingPhoto} from '@/lib/files';
+import {fetchOwnerProfile} from '@/lib/finance-api';
 import {fetchOwners,createOwner,updateOwner,deleteOwner,recordOwnerPayment} from '@/lib/api';
 import {
   Users,
@@ -31,6 +32,18 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogFooter,DialogDescription} from '@/components/ui/dialog';
+
+function RecentOwnerPayments({ownerId}:{ownerId:string}){
+  const [rows,setRows]=useState<any[]|null>(null);
+  useEffect(()=>{fetchOwnerProfile(ownerId).then((p:any)=>setRows((p.history||[]).filter((h:any)=>h.type==='payment').slice(0,5))).catch(()=>setRows([]))},[ownerId]);
+  if(rows===null)return <div style={{fontSize:12,color:'#64748b'}}>Loading…</div>;
+  if(rows.length===0)return <div style={{fontSize:12,color:'#64748b'}}>No payments recorded yet.</div>;
+  return <div style={{display:'flex',flexDirection:'column',gap:6}}>
+    <div style={{display:'grid',gridTemplateColumns:'100px 1fr auto',fontSize:11,fontWeight:700,color:'#64748b',borderBottom:'1px solid #f1f5f9',paddingBottom:4}}><span>Date</span><span>Description</span><span>Amount</span></div>
+    {rows.map((h:any)=><div key={h.id} style={{display:'grid',gridTemplateColumns:'100px 1fr auto',fontSize:12,color:'#334155',alignItems:'center'}}>
+      <span style={{color:'#64748b',fontSize:11}}>{h.date}</span><span>{h.method||'Payment'}{h.reference?` · ${h.reference}`:''}</span><strong>{fmt(Math.abs(Number(h.delta)))}</strong></div>)}
+  </div>;
+}
 
 const fmt=(n:number)=>'৳ '+(Number(n)||0).toLocaleString('en-US');
 
@@ -98,6 +111,9 @@ export default function OwnersPage(){
             raw: o,
           }));
           setOwners(mapped);
+          const wanted = new URLSearchParams(window.location.search).get('edit');
+          const target = wanted && mapped.find(x => x.id === wanted);
+          if (target) { setSelectedOwner(target); setEditOwner({...target}); setEditOpen(true); window.history.replaceState(null, '', '/owners'); }
           if (mapped.length > 0) {
             setSelectedOwner(prev => prev ? (mapped.find(x => x.id === prev.id) || mapped[0]) : mapped[0]);
           }
@@ -554,19 +570,10 @@ export default function OwnersPage(){
           <Card style={{padding:'12px 16px',borderRadius:10,background:'#fff',border:'1px solid #e2e8f0',flex:1}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
               <h4 style={{fontSize:13,fontWeight:750,color:'#0f172a',margin:0}}>Recent Payments</h4>
-              <Link href="/due-collection" style={{fontSize:11.5,color:'#1677ff',fontWeight:600,textDecoration:'none'}}>View All →</Link>
+              <Link href={activeOwner?`/owners/${activeOwner.id}`:'/owners'} style={{fontSize:11.5,color:'#1677ff',fontWeight:600,textDecoration:'none'}}>Full profile & statement →</Link>
             </div>
 
-            <div style={{display:'flex',flexDirection:'column',gap:6}}>
-              <div style={{display:'grid',gridTemplateColumns:'100px 1fr auto',fontSize:11,fontWeight:700,color:'#64748b',borderBottom:'1px solid #f1f5f9',paddingBottom:4}}>
-                <span>Date</span><span>Description</span><span>Amount</span>
-              </div>
-              <div style={{display:'grid',gridTemplateColumns:'100px 1fr auto',fontSize:12,color:'#334155',alignItems:'center'}}>
-                <span style={{color:'#64748b',fontSize:11}}>01 Nov 2026</span>
-                <span>Monthly Rent</span>
-                <strong style={{color:'#0f172a',fontWeight:700}}>{fmt(activeOwner?.totalRent ?? 0)}</strong>
-              </div>
-            </div>
+            {activeOwner && <RecentOwnerPayments key={activeOwner.id} ownerId={activeOwner.id}/>}
           </Card>
         </div>
 
@@ -578,9 +585,9 @@ export default function OwnersPage(){
             </button>
           </Link>
 
-          <Link href="/due-collection" style={{textDecoration:'none'}}>
+          <Link href={activeOwner?`/owners/${activeOwner.id}`:'/owners'} style={{textDecoration:'none'}}>
             <button style={{width:'100%',background:'#0ea5e9',color:'#fff',border:0,borderRadius:8,padding:'11px 16px',display:'flex',alignItems:'center',gap:10,fontWeight:700,fontSize:13,cursor:'pointer'}}>
-              <Wallet size={18}/> Payment History
+              <Wallet size={18}/> Profile, Statement & Receipts
             </button>
           </Link>
 

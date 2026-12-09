@@ -28,6 +28,9 @@ export const reverseSalaryPayment = (id: number | string, reason: string) => pos
 
 // owner / client
 export const fetchOwnerFinance = (id: number | string, from?: string, to?: string) => get(`/owners/${id}/finance`, {date_from: from, date_to: to});
+export const fetchOwnerProfile = (id: number | string) => get(`/owners/${id}/profile`);
+export const fetchOwnerStatement = (id: number | string, q: {date_from?: string; date_to?: string; month?: string; vehicle_id?: number | string}) => get(`/owners/${id}/statement`, q);
+export const fetchOwnerReceipt = (id: number | string, entryId: number | string) => get(`/owners/${id}/payments/${entryId}/receipt`);
 export const fetchClientFinance = (id: number | string, from?: string, to?: string) => get(`/clients/${id}/finance`, {date_from: from, date_to: to});
 export const payOwnerLedger = (id: number | string, body: unknown, key: string) => post(`/owners/${id}/ledger-payments`, body, key);
 export const collectClientLedger = (id: number | string, body: unknown, key: string) => post(`/clients/${id}/ledger-payments`, body, key);
