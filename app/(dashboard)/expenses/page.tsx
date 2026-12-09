@@ -4,6 +4,8 @@ import Link from 'next/link';
 import {Receipt,Plus,Eye,CheckCircle2,X,ChevronLeft,ChevronRight,Search,Filter,PieChart as PieIcon} from 'lucide-react';
 import {fetchExpenses,createExpense,fetchVehicles,fetchFinancialAccounts,reverseExpense} from '@/lib/api';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
+import {ExpenseRequests} from '@/components/features/expenses/expense-requests';
+import {ExpenseCorrectDialog} from '@/components/features/expenses/expense-correct-dialog';
 import {Expense,ExpenseCategory,PaymentMethod} from '@/lib/tasin-data';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -49,6 +51,7 @@ export default function ExpensesPage(){
   const [form,setForm]=useState(BLANK_FORM);
   const [errors,setErrors]=useState<Record<string,string>>({});
   const [viewExp,setViewExp]=useState<Expense|null>(null);
+  const [correctExp,setCorrectExp]=useState<any>(null);
   const [toast,setToast]=useState('');
   const showToast=(msg:string)=>{setToast(msg);setTimeout(()=>setToast(''),3000)};
 
@@ -66,7 +69,7 @@ export default function ExpensesPage(){
             dbId: String(e.id),
             canReverse: !!e.reversible && !e.reversed,
             paymentMethod: e.paymentMethod as PaymentMethod,
-            account: '',                  // the server does not store a source account for expenses: show only what is recorded (payment method)
+            account: e.account || '',
             paidTo: e.paidTo || '',
             reference: e.reference || '',
             note: e.note || '',
@@ -507,10 +510,16 @@ export default function ExpensesPage(){
                 catch(e:any){ setToast(e?.message||'The expense could not be reversed'); }
               }}>Reverse expense</Button>
             )}
+            {(viewExp as any).canReverse&&(
+              <Button variant="outline" style={{marginTop:12,marginLeft:8}} onClick={()=>{setCorrectExp(viewExp);setViewExp(null);}}>Correct expense</Button>
+            )}
           </div>
         )}
       </DialogContent>
     </Dialog>
+
+    {correctExp&&<ExpenseCorrectDialog exp={correctExp} accounts={accounts} vehicles={vehicles} onClose={()=>setCorrectExp(null)} onDone={()=>{setCorrectExp(null);loadExpenses();setToast('Expense corrected: the original was reversed and the corrected one posted');}}/>}
+    <ExpenseRequests onMoney={loadExpenses}/>
 
     {/* Toast notification */}
     {toast&&<div className="toast" role="status"><CheckCircle2 size={18}/>{toast}<button onClick={()=>setToast('')} aria-label="Dismiss"><X size={16}/></button></div>}
