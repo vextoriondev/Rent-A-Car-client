@@ -1,4 +1,5 @@
 "use client";
+import {LegacyNotice} from '@/components/shared/legacy-notice';
 import {useMemo} from 'react';
 import {useRentflowStore} from '@/lib/store-context';
 import {useQueryParam} from '@/lib/use-list-filters';
@@ -24,9 +25,9 @@ export default function CashbookPage(){
  const [q]=useQueryParam('q');
  const entries=useMemo(()=>inPeriod.filter(e=>(status==='All'||e.status===status)&&agreements.some(a=>a.id===e.agreementId)),[inPeriod,status,agreements]);
  const table=useMemo(()=>entriesTable(entries,scopeText([{label: t('common.owner'),value:owner,all:ALL_OWNERS},{label: t('common.status'),value:status,all:'All'},{label: t('common.search'),value:q,all:''}],period.label)),[entries,owner,status,q,period.label]);
- return <Card>
+ return <><LegacyNotice replacedBy="Accounts (cash, bank and ledger)" href="/accounts"/><Card>
   <SectionHeading title={t('common.cashbookAndEntries')} subtitle={t('cashbook.recordedReceiptsExpensesAdvances')} action={<DownloadButtons table={table} stem={fileStem('entries',period.stem)}/>}/>
   <FilterToolbar filters={[{param:'owner',label: t('common.filterByOwner'),allValue:ALL_OWNERS,allLabel:t('common.allOwners'),options:owners},{param:'status',label: t('common.filterByStatus'),allValue:'All',options:['Posted','Pending approval','Reversed'].map(v=>({value:v,label:entryStatusLabel(v)}))}]}/>
   <EntriesLedger entries={entries} store={rf.store} onSelect={rf.setSelected}/>
- </Card>;
+ </Card></>;
 }

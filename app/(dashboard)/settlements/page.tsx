@@ -1,4 +1,5 @@
 "use client";
+import {LegacyNotice} from '@/components/shared/legacy-notice';
 import {useCallback,useEffect,useState} from 'react';
 import {ChevronRight} from 'lucide-react';
 import {apiMode,apiRequest} from '@/lib/api';
@@ -32,6 +33,7 @@ export default function SettlementsPage(){
  },[orgId,shown]);
  useEffect(()=>{void loadRows()},[loadRows,store.closed.length]);
  return <>
+  <LegacyNotice replacedBy="Owners and Drivers (rent accrual and salary payments)" href="/owners"/>
   <div className="settlement-banner"><div><span className="eyebrow">{t('settle.banner',{month: apiMode?monthLabel(shown):t('app.closeMonthSample')})}</span><h2>{t('settlements.monthEndSettlement')}</h2><p>{t('settlements.reviewCustomerOwnerDriver')}</p></div><div className="settlement-count"><strong>{localizeDigits(store.closed.length+'/'+store.agreements.length)}</strong><span>{t('ledger.closed')}</span></div></div>
   <div className="settlement-grid">{agreements.map(a=>{
    const s=statement(a,store.entries);

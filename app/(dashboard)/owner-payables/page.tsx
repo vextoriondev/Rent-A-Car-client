@@ -9,6 +9,7 @@ import {StatementLedger,type StatementColumn} from '@/components/features/accoun
 import {BillStateLegend} from '@/components/shared/bill-state-legend';
 import {Can} from '@/lib/roles';
 import {t} from '@/lib/copy';
+import {LegacyNotice} from '@/components/shared/legacy-notice';
 
 const columns:StatementColumn[]=[
  {label: t('ownerPayables.gross'),value:(_a,s)=>s.ownerGross},
@@ -21,9 +22,9 @@ const columns:StatementColumn[]=[
 export default function OwnerPayablesPage(){
  const rf=useRentflowStore();
  const {agreements}=useRelatedAgreements();
- return <Card>
+ return <><LegacyNotice replacedBy="Owners (profile, statement, payments)" href="/owners"/><Card>
   <SectionHeading title={t('common.ownerPayables')} subtitle={t('ownerPayables.grossRentLessAuthorized')} action={<Can action="payment.post"><Button onClick={()=>rf.openEntry('Owner payout')}><Plus size={16}/> {t('common.recordPayout')}</Button></Can>}/>
   <BillStateLegend/>
   <StatementLedger billChip party="Owner" partyHeader={t('partyHeader.owner')} columns={columns} agreements={agreements} store={rf.store} onSelect={rf.setSelected} emptyTitle={t('ownerPayables.noOwnerPayablesMatch')}/>
- </Card>;
+ </Card></>;
 }

@@ -12,6 +12,7 @@ import {BillStateLegend} from '@/components/shared/bill-state-legend';
 import {BillingWorkspace} from '@/components/features/billing/billing-workspace';
 import {apiMode} from '@/lib/api';
 import {t} from '@/lib/copy';
+import {LegacyNotice} from '@/components/shared/legacy-notice';
 
 export default function BillingPage(){
  const rf=useRentflowStore();
@@ -21,6 +22,7 @@ export default function BillingPage(){
  const received=statements.reduce((t,s)=>t+s.received,0);
  const outstanding=statements.reduce((t,s)=>t+s.customerDue,0);
  return <>
+  <LegacyNotice replacedBy="Customers & invoices" href="/customers"/>
   <div className="mini-metrics">
    <Card><span>{t('billing.totalBilled')}</span><strong><Money value={billed}/></strong></Card>
    <Card><span>{t('common.received')}</span><strong><Money value={received}/></strong></Card>
