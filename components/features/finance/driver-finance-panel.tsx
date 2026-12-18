@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {CombinedPaymentDialog} from '@/components/features/notify/combined-payment-dialog';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -210,7 +211,7 @@ function FuelDialog({open, onOpenChange, driverId, driverName, onDone}: {open: b
       </Field>
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="Vehicle (optional)"><NativeSelect value={vehicle} onChange={setVehicle}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</NativeSelect></Field>
+      <Field label="Vehicle (optional)"><SmartSelect entity="vehicle" value={vehicle} onChange={setVehicle}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</SmartSelect></Field>
       <Field label="Reference"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Reason / description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
       <NotifyPreview role="driver" id={open ? driverId : null} />

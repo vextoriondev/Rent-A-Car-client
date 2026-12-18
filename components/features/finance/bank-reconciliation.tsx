@@ -1,7 +1,8 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState} from 'react';
 import {matchBankReconciliation} from '@/lib/api';
-import {Field, FormDialog, NativeSelect, errText, taka} from './common';
+import {Field, FormDialog, errText, taka} from './common';
 
 /** Paste bank statement lines and match them against one account. Read only: nothing is posted or changed. */
 export function BankReconciliation({accounts}: {accounts: any[]}) {
@@ -30,7 +31,7 @@ export function BankReconciliation({accounts}: {accounts: any[]}) {
   return <>
     <button className="btn-reset" style={{height: 34, padding: '0 12px', alignSelf: 'flex-start'}} onClick={() => { setResult(null); setOpen(true); }}>Bank reconciliation</button>
     {open && <FormDialog open wide onOpenChange={o => !o && setOpen(false)} title="Bank reconciliation" description="Compare a bank statement with the transactions of one account." submitLabel="Match" disabled={!account} onSubmit={run}>
-      <Field label="Account *"><NativeSelect value={account} onChange={v => { setAccount(v); setResult(null); }}><option value="">Select…</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</NativeSelect></Field>
+      <Field label="Account *"><SmartSelect value={account} onChange={v => { setAccount(v); setResult(null); }}><option value="">Select…</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</SmartSelect></Field>
       <Field label="Statement lines: date, amount, in/out, reference">
         <textarea rows={6} value={text} onChange={e => setText(e.target.value)} placeholder={'2026-12-01, 5000, in, TRX123\n2026-12-02, 1200, out'} style={{width: '100%', border: '1px solid #cbd5e1', borderRadius: 8, padding: 8, fontSize: 12.5, fontFamily: 'monospace'}} />
       </Field>

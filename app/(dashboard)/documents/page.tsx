@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {FileText, Plus, Eye, CheckCircle2, X, Search, AlertTriangle, ShieldCheck, Calendar, Edit2, Trash2} from 'lucide-react';
 import {fetchVehicles} from '@/lib/api';
@@ -180,10 +181,7 @@ export default function DocumentsPage() {
         <div className="entry-form">
           <div className="form-grid">
             <label><span className="field-label">Vehicle *</span>
-              <Select value={form.vehicleId} onValueChange={v => setForm(f => ({...f, vehicleId: v}))} disabled={dlg?.mode === 'edit'}>
-                <SelectTrigger><SelectValue placeholder="Select vehicle" /></SelectTrigger>
-                <SelectContent>{vehicles.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.registration}</SelectItem>)}</SelectContent>
-              </Select>{errors.vehicleId && <span className="field-error">{errors.vehicleId}</span>}</label>
+              <SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={form.vehicleId} onChange={v => setForm(f => ({...f, vehicleId: v}))} disabled={dlg?.mode === 'edit'} placeholder="Select vehicle">{vehicles.map(v => <option key={v.id} value={String(v.id)}>{v.registration}</option>)}</SmartSelect>{errors.vehicleId && <span className="field-error">{errors.vehicleId}</span>}</label>
             <label><span className="field-label">Document type *</span>
               <Select value={form.paperType} onValueChange={v => setForm(f => ({...f, paperType: v}))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>

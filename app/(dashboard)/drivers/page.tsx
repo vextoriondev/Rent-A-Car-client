@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
@@ -242,9 +243,9 @@ export default function DriversPage(){
       loadData();
       setAddOpen(false);
       setNewDriver({name:'',phone:'',licenseNo:'',licenseType:'Professional',experience:'',address:'',salary:'',advance:'',prevSalary:'',prevFuelGas:'',joiningDate:new Date().toISOString().slice(0,10)});
-      showToast(photoErr ? `Driver ${payload.name} saved, but the picture failed: ${photoErr}` : `Driver ${payload.name} saved to database`);
+      showToast(photoErr ? `Driver ${payload.name} saved, but the picture failed: ${photoErr}` : `Driver ${payload.name} saved`);
     } catch {
-      showToast('Error saving driver to database');
+      showToast('Error saving driver');
     }
   }
 
@@ -305,7 +306,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
       setEditDriver(null);
       showToast(`Driver ${editDriver.name} updated successfully`);
     } catch (e:any) {
-      showToast(e?.message||'Error updating driver in database');
+      showToast(e?.message||'Error updating driver');
     }
   }
 
@@ -330,7 +331,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
           </div>
           <div>
             <h1 style={{fontSize:22,fontWeight:800,color:'#0f172a',margin:0,lineHeight:1.2}}>Drivers Management</h1>
-            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage drivers, licenses, performance and duties from Neon DB</p>
+            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage drivers, licenses, performance and duties</p>
           </div>
         </div>
 
@@ -588,7 +589,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
               {paged.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{padding:'32px 16px',textAlign:'center',color:'#64748b'}}>
-                    {loading ? 'Loading drivers from database...' : 'No drivers found in database.'}
+                    {loading ? 'Loading drivers...' : 'No drivers found.'}
                   </td>
                 </tr>
               ) : (
@@ -874,10 +875,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
                 <label><span className="field-label">Daily allowance (৳)</span><Input type="number" min="0" value={editDriver.dailyAllowance ?? 0} onChange={e=>setEditDriver((f: any)=>({...f,dailyAllowance:e.target.value}))}/></label>
                 <label>
                   <span className="field-label">Assigned vehicle</span>
-                  <Select value={editDriver.assignedVehicleId || ''} onValueChange={v=>setEditDriver((f: any)=>({...f,assignedVehicleId:v}))}>
-                    <SelectTrigger><SelectValue placeholder="No vehicle"/></SelectTrigger>
-                    <SelectContent>{vehicleList.map(v=><SelectItem key={v.id} value={v.id}>{v.regNo}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <SmartSelect entity="vehicle" onCreated={row=>setVehicleList(list=>[...list,{id:row.id,regNo:row.registration}])} value={editDriver.assignedVehicleId || ''} onChange={v=>setEditDriver((f: any)=>({...f,assignedVehicleId:v}))} placeholder="No vehicle">{vehicleList.map(v=><option key={v.id} value={v.id}>{v.regNo}</option>)}</SmartSelect>
                 </label>
               </div>
 
@@ -977,14 +975,11 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
           <div className="entry-form">
             <label>
               <span className="field-label">Select Driver *</span>
-              <Select value={attForm.driver_id} onValueChange={v => setAttForm(f => ({ ...f, driver_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Choose a driver..."/></SelectTrigger>
-                <SelectContent>
+              <SmartSelect entity="driver" onCreated={loadData} value={attForm.driver_id} onChange={v => setAttForm(f => ({ ...f, driver_id: v }))} placeholder="Choose a driver...">
                   {drivers.map(d => (
-                    <SelectItem key={d.id} value={d.id}>{d.name} ({d.phone})</SelectItem>
+                    <option key={d.id} value={d.id}>{d.name} ({d.phone})</option>
                   ))}
-                </SelectContent>
-              </Select>
+                </SmartSelect>
             </label>
 
             <div className="form-grid">

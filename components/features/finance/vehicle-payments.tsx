@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowDownToLine, ArrowUpFromLine, Download, FileText, Printer} from 'lucide-react';
 import {Card} from '@/components/ui/card';
@@ -108,7 +109,7 @@ function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, 
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Unique reference *" hint="Each payment needs its own reference; a repeated reference is rejected"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
-      {recv && <Field label="Against invoice (optional)"><NativeSelect value={invoice} onChange={setInvoice}><option value="">— no invoice —</option>{invoices.map(i => <option key={i.id} value={i.id}>{i.invoiceNumber} · {i.clientName} · due {taka(i.remainingDue)}</option>)}</NativeSelect></Field>}
+      {recv && <Field label="Against invoice (optional)"><SmartSelect value={invoice} onChange={setInvoice}><option value="">— no invoice —</option>{invoices.map(i => <option key={i.id} value={i.id}>{i.invoiceNumber} · {i.clientName} · due {taka(i.remainingDue)}</option>)}</SmartSelect></Field>}
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
     </FormDialog>
   );
@@ -134,7 +135,7 @@ export function CustomTransactionDialog({open, onOpenChange, onDone}: {open: boo
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Related party (optional)"><Input value={party} onChange={e => setParty(e.target.value)} /></Field>
-      <Field label="Related vehicle (optional)"><NativeSelect value={veh} onChange={setVeh}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.registration}>{v.registration}</option>)}</NativeSelect></Field>
+      <Field label="Related vehicle (optional)"><SmartSelect entity="vehicle" valueKey="registration" value={veh} onChange={setVeh}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.registration}>{v.registration}</option>)}</SmartSelect></Field>
       <Field label="Reference (optional, must be unique)"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
     </FormDialog>

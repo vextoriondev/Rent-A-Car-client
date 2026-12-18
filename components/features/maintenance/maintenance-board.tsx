@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback,useEffect,useState} from 'react';
 import {Plus} from 'lucide-react';
 import {apiMode,apiRequest,livePost} from '@/lib/api';
@@ -8,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {EmptyState} from '@/components/shared/empty-state';
 import {ErrorState} from '@/components/shared/error-state';
 import {Money} from '@/components/shared/money';
@@ -53,12 +54,12 @@ export function MaintenanceBoard(){
    <div role="row" className="head"><span>{t('common.vehicle')}</span><span>{t('maintenance.maintenanceBoard.problem')}</span><span>{t('maintenance.maintenanceBoard.workshop')}</span><span>{t('maintenance.maintenanceBoard.quote')}</span><span>{t('maintenance.maintenanceBoard.offTheRoad')}</span><span>{t('common.status')}</span></div>
    {cases.map(c=><div role="row" key={c.id} className="clickable" tabIndex={0} onClick={()=>setDetail(c)} onKeyDown={e=>{if(e.key==='Enter')setDetail(c)}}><span><b>{plate(c.vehicle_id)}</b></span><span>{c.issue}</span><span>{c.vendor||'-'}</span><b className="nums">{c.quote?<Money value={Number(c.quote)}/>:'-'}</b><span>{c.downtime_from?t('maint.range',{from: c.downtime_from, to: c.downtime_to||t('maint.open')}):'-'}</span><span><Badge tone={tone[c.status]}>{label[c.status]}</Badge></span></div>)}
   </div>}
-  <RequestDialog open={open} vehicles={vehicles} onClose={()=>setOpen(false)} onDone={m=>{setOpen(false);setMessage(m);void load()}}/>
+  <RequestDialog vendors={[...new Set((cases || []).map(c=>c.vendor).filter(Boolean))]} open={open} vehicles={vehicles} onClose={()=>setOpen(false)} onDone={m=>{setOpen(false);setMessage(m);void load()}}/>
   <CaseDialog item={detail} plate={detail?plate(detail.vehicle_id):''} onClose={()=>setDetail(null)} onChanged={m=>{setMessage(m);void load()}}/>
  </Card>;
 }
 
-function RequestDialog({open,vehicles,onClose,onDone}:{open:boolean;vehicles:Vehicle[];onClose:()=>void;onDone:(m:string)=>void}){
+function RequestDialog({open,vehicles,onClose,onDone,vendors}:{vendors:string[];open:boolean;vehicles:Vehicle[];onClose:()=>void;onDone:(m:string)=>void}){
  const rf=useRentflowStore();
  const orgId=rf.store.backend?.orgId;
  const [f,setF]=useState({vehicle:'',issue:'',vendor:'',quote:'',from:'',to:''});
@@ -78,9 +79,9 @@ function RequestDialog({open,vehicles,onClose,onDone}:{open:boolean;vehicles:Veh
   <DialogContent className="entry-dialog">
    <DialogHeader><DialogTitle>{t('maintenance.maintenanceBoard.requestMaintenance')}</DialogTitle><DialogDescription>{t('maint.intro')}</DialogDescription></DialogHeader>
    <div className="entry-form">
-    <label>{t('common.vehicle')}<Select value={f.vehicle} onValueChange={set('vehicle')}><SelectTrigger aria-label={t('common.vehicle')}><SelectValue placeholder={t('maintenance.maintenanceBoard.chooseAVehicle')}/></SelectTrigger><SelectContent>{vehicles.map(v=><SelectItem key={v.id} value={String(v.id)}>{v.registration} · {v.model_name}</SelectItem>)}</SelectContent></Select></label>
+    <label>{t('common.vehicle')}<SmartSelect entity="vehicle" value={f.vehicle} onChange={set('vehicle')} aria-label={t('common.vehicle')} placeholder={t('maintenance.maintenanceBoard.chooseAVehicle')}>{vehicles.map(v=><option key={v.id} value={String(v.id)}>{v.registration} · {v.model_name}</option>)}</SmartSelect></label>
     <label>{t('maintenance.maintenanceBoard.problem')}<Input value={f.issue} onChange={e=>set('issue')(e.target.value)} placeholder={t('maintenance.maintenanceBoard.whatIsWrong')}/></label>
-    <label>{t('maintenance.maintenanceBoard.workshopOptional')}<Input value={f.vendor} onChange={e=>set('vendor')(e.target.value)}/></label>
+    <label>{t('maintenance.maintenanceBoard.workshopOptional')}<SmartSelect freeText value={f.vendor} onChange={set('vendor')}><option value="">No workshop</option>{vendors.map(v=><option key={v} value={v}>{v}</option>)}</SmartSelect></label>
     <label>{t('maintenance.maintenanceBoard.quoteOptional')}<Input inputMode="decimal" value={f.quote} onChange={e=>set('quote')(e.target.value)}/></label>
     <label>{t('maintenance.maintenanceBoard.offTheRoadFrom')}<Input type="date" value={f.from} onChange={e=>set('from')(e.target.value)}/></label>
     <label>{t('maintenance.maintenanceBoard.backOnTheRoad')}<Input type="date" value={f.to} onChange={e=>set('to')(e.target.value)}/></label>

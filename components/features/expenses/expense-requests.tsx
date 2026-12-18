@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useState} from 'react';
 import {Card} from '@/components/ui/card';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
@@ -99,10 +100,10 @@ export function ExpenseRequests({onMoney}: {onMoney?: () => void}) {
         <Field label="Category"><NativeSelect value={cur.category} onChange={v => set('category', v)}>{[...new Set([cur.category, ...CATEGORIES])].map(c => <option key={c} value={c}>{c}</option>)}</NativeSelect></Field>
         <Field label="Title *"><Input value={cur.title} onChange={e => set('title', e.target.value)} /></Field>
         <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={cur.amount} onChange={e => set('amount', e.target.value)} /></Field>
-        <Field label="Vehicle"><NativeSelect value={cur.vehicle_reg} onChange={v => set('vehicle_reg', v)}><option value="">General / office</option>{vehicles.map((v: any) => <option key={v.id} value={v.registration}>{v.registration}</option>)}</NativeSelect></Field>
+        <Field label="Vehicle"><SmartSelect entity="vehicle" valueKey="registration" value={cur.vehicle_reg} onChange={v => set('vehicle_reg', v)}><option value="">General / office</option>{vehicles.map((v: any) => <option key={v.id} value={v.registration}>{v.registration}</option>)}</SmartSelect></Field>
         <Field label="Paid to"><Input value={cur.paid_to} onChange={e => set('paid_to', e.target.value)} /></Field>
         <Field label="Payment method"><NativeSelect value={cur.payment_method} onChange={v => set('payment_method', v)}><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></NativeSelect></Field>
-        <Field label="Pay from account"><NativeSelect value={cur.account_id} onChange={v => set('account_id', v)}><option value="">Choose at payment time</option>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</NativeSelect></Field>
+        <Field label="Pay from account"><SmartSelect value={cur.account_id} onChange={v => set('account_id', v)}><option value="">Choose at payment time</option>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</SmartSelect></Field>
         <Field label="Reference"><Input value={cur.reference} onChange={e => set('reference', e.target.value)} /></Field>
         <Field label="Note"><Input value={cur.note} onChange={e => set('note', e.target.value)} /></Field>
         {adjusting && <Field label="Reason for the correction *"><Input value={reason} onChange={e => setReason(e.target.value)} /></Field>}
@@ -113,7 +114,7 @@ export function ExpenseRequests({onMoney}: {onMoney?: () => void}) {
       <FormDialog open={!!payFor} onOpenChange={o => !o && setPayFor(null)} title={`Pay ${payFor?.requestNo ?? ''}`} submitLabel="Pay now" disabled={!payAccount}
         description="This is the only step that reduces the cash or bank balance." confirmText={`Pay ${taka(payFor?.amount)} from the selected account?`}
         onSubmit={async () => { try { await payExpenseRequest(payFor!.id, Number(payAccount)); done('Expense paid', true); setPayFor(null); return null; } catch (e) { return errText(e); } }}>
-        <Field label="Pay from account *"><NativeSelect value={payAccount} onChange={setPayAccount}><option value="">Select…</option>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name} ({taka(a.currentBalance ?? a.balance)})</option>)}</NativeSelect></Field>
+        <Field label="Pay from account *"><SmartSelect value={payAccount} onChange={setPayAccount}><option value="">Select…</option>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name} ({taka(a.currentBalance ?? a.balance)})</option>)}</SmartSelect></Field>
       </FormDialog>
 
       <FormDialog open={!!detail} onOpenChange={o => !o && setDetail(null)} wide title={`${detail?.requestNo ?? ''} – approval history`} submitLabel="Close" onSubmit={async () => { setDetail(null); return null; }}>

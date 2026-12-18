@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
@@ -93,10 +94,10 @@ export function MethodSelect({value, onChange, account, onAccount}: {value: stri
         {METHODS.map(m => <option key={m}>{m}</option>)}
       </select>
       {onAccount && (
-        <select className="input" aria-label="Account" value={account ?? ''} onChange={e => onAccount(e.target.value)} style={selectStyle}>
+        <SmartSelect className="input" aria-label="Account" value={account ?? ''} onChange={v => onAccount(v)} style={selectStyle}>
           <option value="">Account: automatic</option>
           {matching.map(x => <option key={x.id} value={x.id}>{x.name} ({taka(x.currentBalance)})</option>)}
-        </select>
+        </SmartSelect>
       )}
     </div>
   );

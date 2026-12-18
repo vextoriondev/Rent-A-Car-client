@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {VehiclePaymentsCard} from '@/components/features/finance/vehicle-payments';
@@ -189,7 +190,7 @@ export default function VehiclesPage(){
       setEditVeh(null);
       showToast(`Vehicle ${editVeh.regNo} updated successfully`);
     } catch (e:any) {
-      showToast(e?.message||'Error updating vehicle in database');
+      showToast(e?.message||'Error updating vehicle');
     }
   }
 
@@ -274,10 +275,10 @@ export default function VehiclesPage(){
       loadData();
       setAddOpen(false);
       setNewVeh({regNo:'',model:'',brand:'',year:0,owner:'',ownerId:'',driverId:'',driver:'Unassigned',status:'Available',monthlyRent:0,...BLANK_EXTRA});
-      showToast(photoErr ? `Vehicle ${payload.registration} saved, but the photo failed: ${photoErr}` : `Vehicle ${payload.registration} saved to database`);
+      showToast(photoErr ? `Vehicle ${payload.registration} saved, but the photo failed: ${photoErr}` : `Vehicle ${payload.registration} saved`);
     } catch (e:any) {
-      setAddError(e?.message||'Error saving vehicle to database');
-      showToast(e?.message||'Error saving vehicle to database');
+      setAddError(e?.message||'Error saving vehicle');
+      showToast(e?.message||'Error saving vehicle');
     }
   }
 
@@ -291,7 +292,7 @@ export default function VehiclesPage(){
           </div>
           <div>
             <h1 style={{fontSize:22,fontWeight:800,color:'#0f172a',margin:0,lineHeight:1.2}}>Vehicle Management</h1>
-            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage fleet cars, assignments and performance from Neon DB</p>
+            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage fleet cars, assignments and performance</p>
           </div>
         </div>
 
@@ -385,13 +386,10 @@ export default function VehiclesPage(){
           />
         </div>
 
-        <Select value={ownerF} onValueChange={v=>{setOwnerF(v);setPage(1)}}>
-          <SelectTrigger style={{minWidth:140,height:38}}><SelectValue placeholder="All Owners"/></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Owners</SelectItem>
-            {ownerOptions.map(o=><SelectItem key={o} value={o}>{o}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <SmartSelect value={ownerF} onChange={v=>{setOwnerF(v);setPage(1)}} style={{minWidth:140,height:38}} placeholder="All Owners">
+            <option value="All">All Owners</option>
+            {ownerOptions.map(o=><option key={o} value={o}>{o}</option>)}
+          </SmartSelect>
 
         <Select value={statusF} onValueChange={v=>{setStatusF(v);setPage(1)}}>
           <SelectTrigger style={{minWidth:130,height:38}}><SelectValue placeholder="All Status"/></SelectTrigger>
@@ -404,13 +402,10 @@ export default function VehiclesPage(){
           </SelectContent>
         </Select>
 
-        <Select value={driverF} onValueChange={v=>{setDriverF(v);setPage(1)}}>
-          <SelectTrigger style={{minWidth:140,height:38}}><SelectValue placeholder="All Drivers"/></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Drivers</SelectItem>
-            {driverOptions.map(d=><SelectItem key={d} value={d}>{d}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <SmartSelect value={driverF} onChange={v=>{setDriverF(v);setPage(1)}} style={{minWidth:140,height:38}} placeholder="All Drivers">
+            <option value="All">All Drivers</option>
+            {driverOptions.map(d=><option key={d} value={d}>{d}</option>)}
+          </SmartSelect>
 
         <button onClick={handleReset} className="btn-reset" style={{height:38}}>
           <RotateCcw size={15}/> Reset
@@ -437,7 +432,7 @@ export default function VehiclesPage(){
               {paged.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{padding:'32px 16px',textAlign:'center',color:'#64748b'}}>
-                    {loading ? 'Loading vehicles from database...' : 'No vehicles found in database.'}
+                    {loading ? 'Loading vehicles...' : 'No vehicles found.'}
                   </td>
                 </tr>
               ) : (
@@ -747,7 +742,7 @@ export default function VehiclesPage(){
         <DialogContent style={{maxWidth:560,maxHeight:'90vh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Add New Fleet Vehicle</DialogTitle>
-            <DialogDescription>Register a new car under TASIN ENTERPRISE operations into Neon DB.</DialogDescription>
+            <DialogDescription>Register a new car under TASIN ENTERPRISE operations.</DialogDescription>
           </DialogHeader>
 
           <div className="entry-form">
@@ -781,24 +776,18 @@ export default function VehiclesPage(){
 
               <label>
                 <span className="field-label">Owner *</span>
-                <Select value={newVeh.ownerId||''} onValueChange={v=>setNewVeh(f=>({...f,ownerId:v==='none'?'':v}))}>
-                  <SelectTrigger><SelectValue placeholder="Select owner"/></SelectTrigger>
-                  <SelectContent>
+                <SmartSelect entity="owner" onCreated={row=>setOwnerList(list=>[...list,row])} value={newVeh.ownerId||''} onChange={v=>setNewVeh(f=>({...f,ownerId:v==='none'?'':v}))} placeholder="Select owner">
                     
-                    {ownerList.map(o=><SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                    {ownerList.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+                  </SmartSelect>
               </label>
 
               <label>
                 <span className="field-label">Driver (optional)</span>
-                <Select value={newVeh.driverId||'none'} onValueChange={v=>setNewVeh(f=>({...f,driverId:v==='none'?'':v}))}>
-                  <SelectTrigger><SelectValue placeholder="Unassigned"/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Unassigned</SelectItem>
-                    {driverList.map(o=><SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SmartSelect entity="driver" onCreated={row=>setDriverList(list=>[...list,row])} value={newVeh.driverId||'none'} onChange={v=>setNewVeh(f=>({...f,driverId:v==='none'?'':v}))} placeholder="Unassigned">
+                    <option value="none">Unassigned</option>
+                    {driverList.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+                  </SmartSelect>
               </label>
 
               <label>
@@ -829,7 +818,7 @@ export default function VehiclesPage(){
         <DialogContent style={{maxWidth:560,maxHeight:'90vh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Edit Vehicle Details</DialogTitle>
-            <DialogDescription>Modify parameters for {editVeh?.regNo} in Neon DB.</DialogDescription>
+            <DialogDescription>Update details for {editVeh?.regNo}.</DialogDescription>
           </DialogHeader>
 
           {editVeh && (
@@ -863,24 +852,18 @@ export default function VehiclesPage(){
 
               <label>
                 <span className="field-label">Owner *</span>
-                <Select value={editVeh.ownerId||''} onValueChange={v=>setEditVeh((f: any)=>({...f,ownerId:v==='none'?'':v}))}>
-                  <SelectTrigger><SelectValue placeholder="Select owner"/></SelectTrigger>
-                  <SelectContent>
+                <SmartSelect entity="owner" onCreated={row=>setOwnerList(list=>[...list,row])} value={editVeh.ownerId||''} onChange={v=>setEditVeh((f: any)=>({...f,ownerId:v==='none'?'':v}))} placeholder="Select owner">
                     
-                    {ownerList.map(o=><SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                    {ownerList.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+                  </SmartSelect>
               </label>
 
               <label>
                 <span className="field-label">Driver (optional)</span>
-                <Select value={editVeh.driverId||'none'} onValueChange={v=>setEditVeh((f: any)=>({...f,driverId:v==='none'?'':v}))}>
-                  <SelectTrigger><SelectValue placeholder="Unassigned"/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Unassigned</SelectItem>
-                    {driverList.map(o=><SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SmartSelect entity="driver" onCreated={row=>setDriverList(list=>[...list,row])} value={editVeh.driverId||'none'} onChange={v=>setEditVeh((f: any)=>({...f,driverId:v==='none'?'':v}))} placeholder="Unassigned">
+                    <option value="none">Unassigned</option>
+                    {driverList.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+                  </SmartSelect>
               </label>
 
                 <label>

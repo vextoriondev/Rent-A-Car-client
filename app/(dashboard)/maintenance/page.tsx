@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState, useEffect, useMemo} from 'react';
 import Link from 'next/link';
 import {
@@ -907,35 +908,29 @@ export default function MaintenancePage(){
         <DialogContent style={{maxWidth:560}}>
           <DialogHeader>
             <DialogTitle>Schedule Vehicle Maintenance</DialogTitle>
-            <DialogDescription>Log a repair, overhaul, or periodic mobil oil change in Neon DB.</DialogDescription>
+            <DialogDescription>Log a repair, overhaul, or routine oil change.</DialogDescription>
           </DialogHeader>
 
           <div className="entry-form">
             <div className="form-grid">
               <label>
                 <span className="field-label">Vehicle Registration *</span>
-                <Select value={newMnt.vehicle_reg} onValueChange={v => setNewMnt(m => ({ ...m, vehicle_reg: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select Vehicle"/></SelectTrigger>
-                  <SelectContent>
+                <SmartSelect entity="vehicle" onCreated={loadData} valueKey="registration" value={newMnt.vehicle_reg} onChange={v => setNewMnt(m => ({ ...m, vehicle_reg: v }))} placeholder="Select Vehicle">
                     {vehiclesList.map(v => (
-                      <SelectItem key={v.id} value={v.registration || v.regNo}>
+                      <option key={v.id} value={v.registration || v.regNo}>
                         {v.registration || v.regNo} ({v.model})
-                      </SelectItem>
+                      </option>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </SmartSelect>
               </label>
 
               <label>
                 <span className="field-label">Garage Partner *</span>
-                <Select value={newMnt.garage_name} onValueChange={v => setNewMnt(m => ({ ...m, garage_name: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select Garage"/></SelectTrigger>
-                  <SelectContent>
+                <SmartSelect entity="garage" onCreated={loadData} valueKey="name" value={newMnt.garage_name} onChange={v => setNewMnt(m => ({ ...m, garage_name: v }))} placeholder="Select Garage">
                     {garagesList.map(g => (
-                      <SelectItem key={g.id} value={g.name}>{g.name}</SelectItem>
+                      <option key={g.id} value={g.name}>{g.name}</option>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </SmartSelect>
               </label>
 
               <label>
@@ -1248,16 +1243,13 @@ export default function MaintenancePage(){
           <div style={{display:'flex',flexDirection:'column',gap:12,padding:'8px 0'}}>
             <label>
               <span className="field-label">Maintenance job *</span>
-              <Select value={consumePayload.maintenance_id} onValueChange={v => setConsumePayload(c => ({ ...c, maintenance_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select the job these parts are used on"/></SelectTrigger>
-                <SelectContent>
+              <SmartSelect value={consumePayload.maintenance_id} onChange={v => setConsumePayload(c => ({ ...c, maintenance_id: v }))} placeholder="Select the job these parts are used on">
                   {maintenanceList.map(m => (
-                    <SelectItem key={m.id} value={String(m.id)}>
+                    <option key={m.id} value={String(m.id)}>
                       {m.maintenanceId} · {m.vehicleReg} · {m.status}
-                    </SelectItem>
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
+                </SmartSelect>
             </label>
 
             <label>

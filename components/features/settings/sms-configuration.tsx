@@ -10,7 +10,7 @@ import type { SmsConfig } from './sms-types';
 const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
   { id: 'disabled', title: 'Disabled', text: 'No SMS or email is sent. Transactions are only recorded in the history as skipped.' },
   { id: 'test', title: 'Test Mode', text: 'Controlled testing. SMS go only to the test number or to numbers you approve below, and email only to the test address. SMS are limited to the request cap.' },
-  { id: 'live', title: 'Live Recipient Mode', text: 'Drivers, owners, clients and garages receive their own messages on their registered contacts. Off by default; needs server unlock and admin confirmation.' },
+  { id: 'live', title: 'Live Recipient Mode', text: 'Drivers, owners, clients and garages receive their own messages on their registered contacts. An administrator must enable and confirm live delivery.' },
 ];
 
 export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: (m: string) => void }) {
@@ -64,7 +64,7 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
               <Input
                 type={showKey ? 'text' : 'password'} autoComplete="new-password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
                 disabled={cfg.keySource === 'environment'}
-                placeholder={cfg.keySource === 'environment' ? 'Set by the server environment (ALPHA_SMS_API_KEY)' : cfg.keyConfigured ? '•••••••• saved — type to replace' : 'Paste your Alpha SMS API key'}
+                placeholder={cfg.keySource === 'environment' ? 'Configured by your administrator' : cfg.keyConfigured ? '•••••••• saved — type to replace' : 'Paste your Alpha SMS API key'}
               />
               {cfg.keySource !== 'environment' && (
                 <button type="button" aria-label={showKey ? 'Hide key' : 'Show key'} className="absolute right-2 top-2 text-slate-400" onClick={() => setShowKey(!showKey)}>
@@ -72,7 +72,7 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Stored encrypted on the server; never shown again after saving.</p>
+            <p className="text-[11px] text-slate-500 mt-1">Saved securely and hidden after saving.</p>
           </div>
           <div>
             <label className="text-xs font-semibold text-slate-600">Sender ID (optional)</label>
@@ -114,7 +114,7 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
                     {m.title}{cfg.mode === m.id && <span className="text-[10px] font-semibold text-slate-500">(current)</span>}
                   </span>
                   <span className="block text-slate-600 mt-1">{m.text}</span>
-                  {locked && <span className="block text-red-600 mt-1">Locked on this server. Live sending cannot be switched on until the server owner unlocks it.</span>}
+                  {locked && <span className="block text-red-600 mt-1">Live delivery is locked. Contact your administrator to enable it.</span>}
                 </label>
               );
             })}

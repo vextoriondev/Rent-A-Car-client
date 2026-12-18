@@ -1,5 +1,6 @@
 "use client";
 
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState, useMemo, useEffect} from 'react';
 import {
   CalendarDays, Plus, Play, CheckCircle, XCircle, Edit2, Printer,
@@ -488,40 +489,31 @@ export default function DutiesPage() {
         {/* Client */}
         <label>
           Client / Company *
-          <Select value={f.clientId} onValueChange={v=>fld('clientId',v)}>
-            <SelectTrigger><SelectValue placeholder="Select client"/></SelectTrigger>
-            <SelectContent>
-              {clients.map(c=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <SmartSelect entity="client" onCreated={row=>setClients(list=>[...list,row])} value={f.clientId} onChange={v=>fld('clientId',v)} placeholder="Select client">
+              {clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+            </SmartSelect>
           {errs.clientId && <span className="field-error">{errs.clientId}</span>}
         </label>
         {/* Vehicle + Driver */}
         <div className="form-grid">
           <label>
             Vehicle *
-            <Select value={f.vehicleId} onValueChange={v=>fld('vehicleId',v)}>
-              <SelectTrigger><SelectValue placeholder="Select vehicle"/></SelectTrigger>
-              <SelectContent>
+            <SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={f.vehicleId} onChange={v=>fld('vehicleId',v)} placeholder="Select vehicle">
                 {vehicles.filter(v=>v.status!=='Inactive').map(v=>(
-                  <SelectItem key={v.id} value={v.id}>
+                  <option key={v.id} value={v.id}>
                     {v.registration} ({v.status})
-                  </SelectItem>
+                  </option>
                 ))}
-              </SelectContent>
-            </Select>
+              </SmartSelect>
             {errs.vehicleId && <span className="field-error">{errs.vehicleId}</span>}
           </label>
           <label>
             Driver *
-            <Select value={f.driverId} onValueChange={v=>fld('driverId',v)}>
-              <SelectTrigger><SelectValue placeholder="Select driver"/></SelectTrigger>
-              <SelectContent>
+            <SmartSelect entity="driver" onCreated={row=>setDrivers(list=>[...list,row])} value={f.driverId} onChange={v=>fld('driverId',v)} placeholder="Select driver">
                 {drivers.filter(d=>d.status==='Active').map(d=>(
-                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                  <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
-              </SelectContent>
-            </Select>
+              </SmartSelect>
             {errs.driverId && <span className="field-error">{errs.driverId}</span>}
           </label>
         </div>

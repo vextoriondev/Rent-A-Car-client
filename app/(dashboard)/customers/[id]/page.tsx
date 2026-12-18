@@ -1,5 +1,6 @@
 "use client";
 
+import {SmartSelect} from '@/components/shared/smart-select';
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -247,7 +248,7 @@ Reason:`);
   if (loading) {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}>
-        <p>Loading live client profile from database...</p>
+        <p>Loading live client profile...</p>
       </div>
     );
   }
@@ -614,12 +615,9 @@ Reason:`);
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>Deposit Into Account</label>
-              <Select value={paymentForm.accountId} onValueChange={v => setPaymentForm({ ...paymentForm, accountId: v })}>
-                <SelectTrigger><SelectValue placeholder="Select Financial Account" /></SelectTrigger>
-                <SelectContent>
-                  {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name} ({a.type})</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SmartSelect value={paymentForm.accountId} onChange={v => setPaymentForm({ ...paymentForm, accountId: v })} placeholder="Select Financial Account">
+                  {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.type})</option>)}
+                </SmartSelect>
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>Reference / Cheque No.</label>

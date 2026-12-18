@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState, useEffect, useMemo} from 'react';
 import {
   BarChart3,
@@ -530,16 +531,13 @@ export default function ReportsPage() {
               </div>
 
               <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-                <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-                  <SelectTrigger style={{minWidth:180}}><SelectValue placeholder="Select Account"/></SelectTrigger>
-                  <SelectContent>
+                <SmartSelect value={selectedAccountId} onChange={setSelectedAccountId} style={{minWidth:180}} placeholder="Select Account">
                     {accounts.map(a => (
-                      <SelectItem key={a.id} value={String(a.id)}>
+                      <option key={a.id} value={String(a.id)}>
                         {a.name} ({a.type})
-                      </SelectItem>
+                      </option>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </SmartSelect>
 
                 <Input
                   type="date"
@@ -899,7 +897,7 @@ export default function ReportsPage() {
             {/* Dynamic Results Table */}
             <div style={{overflowX:'auto'}}>
               {builderLoading ? (
-                <div style={{padding:'40px 0',textAlign:'center',color:'#94a3b8',fontSize:13}}>Querying database...</div>
+                <div style={{padding:'40px 0',textAlign:'center',color:'#94a3b8',fontSize:13}}>Loading report...</div>
               ) : !builderResult ? (
                 <div style={{padding:'40px 0',textAlign:'center',color:'#94a3b8',fontSize:13}}>
                   Configure query parameters above and click &quot;Generate Report&quot; to build a custom dataset.

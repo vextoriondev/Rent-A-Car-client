@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
@@ -179,7 +180,7 @@ export default function OwnersPage(){
       setAddOpen(false);
       setNewOwner({name:'',phone:'',cars:1,rent:55000,nid:'',address:'',bank:'',email:''});
       setOpening(blankOpening('payable'));
-      showToast(photoErr ? `Owner ${payload.name} saved, but the picture failed: ${photoErr}` : `Owner ${payload.name} saved to database`);
+      showToast(photoErr ? `Owner ${payload.name} saved, but the picture failed: ${photoErr}` : `Owner ${payload.name} saved`);
     } catch (e) {
       showToast(errText(e));
     }
@@ -205,7 +206,7 @@ export default function OwnersPage(){
       setEditOwner(null);
       showToast(`Owner ${editOwner.name} updated successfully`);
     } catch {
-      showToast('Error updating owner in database');
+      showToast('Error updating owner');
     }
   }
 
@@ -251,7 +252,7 @@ export default function OwnersPage(){
           </div>
           <div>
             <h1 style={{fontSize:22,fontWeight:800,color:'#0f172a',margin:0,lineHeight:1.2}}>Owners Management</h1>
-            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage vehicle owners, their cars and payments from Neon DB</p>
+            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage vehicle owners, their cars and payments</p>
           </div>
         </div>
 
@@ -343,13 +344,10 @@ export default function OwnersPage(){
           </SelectContent>
         </Select>
 
-        <Select value={ownerF} onValueChange={v=>{setOwnerF(v);setPage(1)}}>
-          <SelectTrigger style={{minWidth:140,height:38}}><SelectValue placeholder="All Owners"/></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Owners</SelectItem>
-            {owners.map(o=><SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <SmartSelect value={ownerF} onChange={v=>{setOwnerF(v);setPage(1)}} style={{minWidth:140,height:38}} placeholder="All Owners">
+            <option value="All">All Owners</option>
+            {owners.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+          </SmartSelect>
 
         <button onClick={handleReset} className="btn-reset" style={{height:38}}>
           <RotateCcw size={15}/> Reset
@@ -377,7 +375,7 @@ export default function OwnersPage(){
               {paged.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{padding:'32px 16px',textAlign:'center',color:'#64748b'}}>
-                    {loading ? 'Loading owners from database...' : 'No owners found in database.'}
+                    {loading ? 'Loading owners...' : 'No owners found.'}
                   </td>
                 </tr>
               ) : (
@@ -727,7 +725,7 @@ export default function OwnersPage(){
         <DialogContent style={{maxWidth:560}}>
           <DialogHeader>
             <DialogTitle>Add New Vehicle Owner</DialogTitle>
-            <DialogDescription>Fill out the owner particulars to register a new vehicle partner into Neon DB.</DialogDescription>
+            <DialogDescription>Fill out the owner particulars to register a new vehicle partner.</DialogDescription>
           </DialogHeader>
 
           <div className="entry-form">

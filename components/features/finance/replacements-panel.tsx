@@ -1,10 +1,11 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Plus, Trash2} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {createReplacement, deleteReplacement, fetchReplacements} from '@/lib/finance-api';
 import {fetchDrivers, fetchVehicles} from '@/lib/api';
-import {Field, FormDialog, Input, NativeSelect, errText, todayISO} from './common';
+import {Field, FormDialog, Input, errText, todayISO} from './common';
 
 /** Replacement-driver history: who replaced whom, on which date, in which vehicle. Informational – never changes salary. */
 export function ReplacementsPanel() {
@@ -67,9 +68,9 @@ export function ReplacementsPanel() {
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8, marginBottom: 12}}>
         <Field label="From"><Input type="date" value={f.date_from} onChange={e => setF({...f, date_from: e.target.value})} /></Field>
         <Field label="To"><Input type="date" value={f.date_to} onChange={e => setF({...f, date_to: e.target.value})} /></Field>
-        <Field label="Regular driver"><NativeSelect value={f.driver_id} onChange={v => setF({...f, driver_id: v})}><option value="">All</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</NativeSelect></Field>
-        <Field label="Replacement driver"><NativeSelect value={f.replacement_driver_id} onChange={v => setF({...f, replacement_driver_id: v})}><option value="">All</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</NativeSelect></Field>
-        <Field label="Vehicle"><NativeSelect value={f.vehicle_id} onChange={v => setF({...f, vehicle_id: v})}><option value="">All</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</NativeSelect></Field>
+        <Field label="Regular driver"><SmartSelect value={f.driver_id} onChange={v => setF({...f, driver_id: v})}><option value="">All</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SmartSelect></Field>
+        <Field label="Replacement driver"><SmartSelect value={f.replacement_driver_id} onChange={v => setF({...f, replacement_driver_id: v})}><option value="">All</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SmartSelect></Field>
+        <Field label="Vehicle"><SmartSelect value={f.vehicle_id} onChange={v => setF({...f, vehicle_id: v})}><option value="">All</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</SmartSelect></Field>
       </div>
       {err && <div role="alert" style={{color: '#b42318', fontSize: 12.5}}>{err}</div>}
       <div style={{overflowX: 'auto'}}>
@@ -96,9 +97,9 @@ export function ReplacementsPanel() {
           <Field label="From date *"><Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} /></Field>
           <Field label="To date (optional)" error={form.date_to && form.date_to < form.date ? 'Must not be before the start date' : ''}><Input type="date" value={form.date_to} onChange={e => setForm({...form, date_to: e.target.value})} /></Field>
         </div>
-        <Field label="Regular (original) driver *"><NativeSelect value={form.original} onChange={v => setForm({...form, original: v})}><option value="">Select…</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</NativeSelect></Field>
-        <Field label="Replacement driver *" error={form.original && form.original === form.replacement ? 'A driver cannot replace themself' : ''}><NativeSelect value={form.replacement} onChange={v => setForm({...form, replacement: v})}><option value="">Select…</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</NativeSelect></Field>
-        <Field label="Vehicle *"><NativeSelect value={form.vehicle} onChange={v => setForm({...form, vehicle: v})}><option value="">Select…</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</NativeSelect></Field>
+        <Field label="Regular (original) driver *"><SmartSelect entity="driver" onCreated={row=>setDrivers(list=>[...list,row])} value={form.original} onChange={v => setForm({...form, original: v})}><option value="">Select…</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SmartSelect></Field>
+        <Field label="Replacement driver *" error={form.original && form.original === form.replacement ? 'A driver cannot replace themself' : ''}><SmartSelect entity="driver" onCreated={row=>setDrivers(list=>[...list,row])} value={form.replacement} onChange={v => setForm({...form, replacement: v})}><option value="">Select…</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SmartSelect></Field>
+        <Field label="Vehicle *"><SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={form.vehicle} onChange={v => setForm({...form, vehicle: v})}><option value="">Select…</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</SmartSelect></Field>
         <Field label="Reason (optional)"><Input value={form.reason} onChange={e => setForm({...form, reason: e.target.value})} placeholder="e.g. Sick leave" /></Field>
         <Field label="Notes"><Input value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} /></Field>
       </FormDialog>

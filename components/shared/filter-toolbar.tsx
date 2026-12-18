@@ -1,6 +1,7 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {Filter} from 'lucide-react';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {useQueryParam} from '@/lib/use-list-filters';
 import {t} from '@/lib/copy';
 
@@ -22,5 +23,5 @@ export function FilterToolbar({filters}:{filters:ToolbarFilter[]}){
 
 export function FilterSelect({param,label,allValue,options,allLabel}:ToolbarFilter){
  const [value,setValue]=useQueryParam(param,allValue);
- return <Select value={value} onValueChange={setValue}><SelectTrigger aria-label={label}><SelectValue/></SelectTrigger><SelectContent><SelectItem value={allValue}>{allLabel??t('common.all')}</SelectItem>{options.map(o=>{const v=typeof o==='string'?o:o.value;return <SelectItem key={v} value={v}>{typeof o==='string'?o:o.label}</SelectItem>})}</SelectContent></Select>;
+ return <SmartSelect value={value} onChange={setValue} aria-label={label}><option value={allValue}>{allLabel??t('common.all')}</option>{options.map(o=>{const v=typeof o==='string'?o:o.value;return <option key={v} value={v}>{typeof o==='string'?o:o.label}</option>})}</SmartSelect>;
 }

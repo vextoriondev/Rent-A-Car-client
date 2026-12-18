@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {apiRequest} from '@/lib/api';
@@ -8,7 +9,7 @@ import {useRentflowStore} from '@/lib/store-context';
 import {useQueryParam} from '@/lib/use-list-filters';
 import type {BillState} from '@/lib/bill-state';
 import {Card} from '@/components/ui/card';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {Table,TableBody,TableCell,TableFooter,TableHead,TableHeader,TableRow} from '@/components/ui/table';
 import {BillStateChip} from '@/components/shared/bill-state-chip';
 import {DownloadButtons} from '@/components/shared/download-buttons';
@@ -55,8 +56,8 @@ export function ApiReports(){
   <div className="report-header"><Card>
    <span className="eyebrow">{t('common.reportBuilder')}</span><h2>{t('rep.heading',{label})}</h2><p>{t('rep.intro')}</p>
    <div className="report-controls">
-    <Select value={type} onValueChange={setType}><SelectTrigger aria-label={t('common.reportType')}><SelectValue/></SelectTrigger><SelectContent>{types.map(r=><SelectItem key={r.type} value={r.type}>{r.title}</SelectItem>)}</SelectContent></Select>
-    <Select value={agreement} onValueChange={setAgreement}><SelectTrigger aria-label={t('reports.apiReports.filterReportByAgreement')}><SelectValue/></SelectTrigger><SelectContent><SelectItem value={ALL}>{t('reports.apiReports.allAgreements')}</SelectItem>{rf.store.agreements.map(a=><SelectItem key={a.id} value={a.id}>{a.registration} · {a.id}</SelectItem>)}</SelectContent></Select>
+    <SmartSelect value={type} onChange={setType} aria-label={t('common.reportType')}>{types.map(r=><option key={r.type} value={r.type}>{r.title}</option>)}</SmartSelect>
+    <SmartSelect value={agreement} onChange={setAgreement} aria-label={t('reports.apiReports.filterReportByAgreement')}><option value={ALL}>{t('reports.apiReports.allAgreements')}</option>{rf.store.agreements.map(a=><option key={a.id} value={a.id}>{a.registration} · {a.id}</option>)}</SmartSelect>
     {data&&<DownloadButtons table={table} stem={fileStem(type,stem)} serverPath={`/orgs/${orgId}/reports/${type}/export?${query}`}/>}
    </div>
    <p className="note"><Link className="text-button" href="/expenses/daily">{t('common.dailyExpenseInspection')}</Link> · <Link className="text-button" href="/settings">{t('reports.apiReports.costByCategoryOpen')}</Link></p>

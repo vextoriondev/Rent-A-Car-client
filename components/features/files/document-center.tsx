@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Download, Edit2, Eye, FileText, File as FileIcon, Image as ImageIcon, Loader2, Plus, Repeat2, Search, Trash2, UploadCloud, X} from 'lucide-react';
 import {fetchClients, fetchDrivers, fetchOwners, fetchVehicles} from '@/lib/api';
@@ -94,10 +95,7 @@ export function DocumentCenter({onChanged}: {onChanged?: () => void}) {
           <SelectContent><SelectItem value="All">All records</SelectItem>{ENTITIES.map(e => <SelectItem key={e.value} value={e.value}>{e.label}s</SelectItem>)}</SelectContent>
         </Select>
         {entity !== 'All' && (
-          <Select value={recordId} onValueChange={setRecordId}>
-            <SelectTrigger aria-label="Record" style={{minWidth: 170}}><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="All">Every {entityLabel(entity).toLowerCase()}</SelectItem>{records.map(r => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}</SelectContent>
-          </Select>
+          <SmartSelect value={recordId} onChange={setRecordId} aria-label="Record" style={{minWidth: 170}}><option value="All">Every {entityLabel(entity).toLowerCase()}</option>{records.map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}</SmartSelect>
         )}
         <Select value={cat} onValueChange={setCat}>
           <SelectTrigger aria-label="Document type" style={{minWidth: 160}}><SelectValue /></SelectTrigger>
@@ -260,8 +258,7 @@ function UploadDialog({onClose, onDone}: {onClose: () => void; onDone: (n: numbe
               <Select value={entity} onValueChange={v => setEntity(v as EntityType)}><SelectTrigger aria-label="Record type"><SelectValue /></SelectTrigger>
                 <SelectContent>{ENTITIES.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}</SelectContent></Select></label>
             <label><span className="field-label">{entityLabel(entity)} *</span>
-              <Select value={recordId} onValueChange={setRecordId}><SelectTrigger aria-label="Record"><SelectValue placeholder={records === null ? 'Loading…' : records.length ? `Select ${entityLabel(entity).toLowerCase()}` : `No ${entityLabel(entity).toLowerCase()}s yet`} /></SelectTrigger>
-                <SelectContent>{(records || []).map(r => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}</SelectContent></Select></label>
+              <SmartSelect entity={entity==='driver'||entity==='owner'||entity==='client'||entity==='vehicle'?entity:undefined} loading={records===null} value={recordId} onChange={setRecordId} aria-label="Record" placeholder={records === null ? 'Loading…' : records.length ? `Select ${entityLabel(entity).toLowerCase()}` : `No ${entityLabel(entity).toLowerCase()}s yet`}>{(records || []).map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}</SmartSelect></label>
             <label><span className="field-label">Document type *</span>
               <Select value={cat} onValueChange={setCat}><SelectTrigger aria-label="Document type"><SelectValue /></SelectTrigger>
                 <SelectContent>{CATS[entity].map(c => <SelectItem key={c} value={c}>{label(c)}</SelectItem>)}<SelectItem value={CUSTOM}>Other (type your own)…</SelectItem></SelectContent></Select>

@@ -1,11 +1,12 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState,useMemo,useEffect} from 'react';
 import {apiRequest} from '@/lib/api';
 import {History,Search,Filter,Eye,CheckCircle2,X,ChevronLeft,ChevronRight} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogFooter,DialogDescription} from '@/components/ui/dialog';
 import {EmptyState} from '@/components/shared/empty-state';
 
@@ -99,21 +100,15 @@ export default function AuditPage(){
         />
       </div>
 
-      <Select value={actionF} onValueChange={setActionF}>
-        <SelectTrigger style={{minWidth:140}}><SelectValue placeholder="Action Type"/></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="All">All Actions</SelectItem>
-          {Array.from(new Set(logs.map(l=>l.action))).sort().map(a=><SelectItem key={a} value={a}>{a}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <SmartSelect value={actionF} onChange={setActionF} style={{minWidth:140}} placeholder="Action Type">
+          <option value="All">All Actions</option>
+          {Array.from(new Set(logs.map(l=>l.action))).sort().map(a=><option key={a} value={a}>{a}</option>)}
+        </SmartSelect>
 
-      <Select value={entityF} onValueChange={setEntityF}>
-        <SelectTrigger style={{minWidth:150}}><SelectValue placeholder="Entity Type"/></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="All">All Entities</SelectItem>
-          {Array.from(new Set(logs.map(l=>l.entityType).filter(Boolean))).sort().map(a=><SelectItem key={a} value={a}>{a}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <SmartSelect value={entityF} onChange={setEntityF} style={{minWidth:150}} placeholder="Entity Type">
+          <option value="All">All Entities</option>
+          {Array.from(new Set(logs.map(l=>l.entityType).filter(Boolean))).sort().map(a=><option key={a} value={a}>{a}</option>)}
+        </SmartSelect>
     </div>
 
     {/* Table */}

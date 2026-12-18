@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useState} from 'react';
 import {apiMode,apiRequest} from '@/lib/api';
 import {useRentflowStore} from '@/lib/store-context';
@@ -30,7 +31,7 @@ export function DocumentViewer(){
     <Select value={kind} onValueChange={v=>{setKind(v);setTarget('')}}><SelectTrigger aria-label={t('documents.documentViewer.filesFor')}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="vehicle">{t('documents.documentViewer.aVehicle')}</SelectItem><SelectItem value="expense">{t('documents.documentViewer.anExpense')}</SelectItem></SelectContent></Select>
    </label>
    <label>{t('common.record2')}
-    <Select value={target} onValueChange={setTarget}><SelectTrigger aria-label={t('common.record')}><SelectValue placeholder={t('documents.documentViewer.chooseARecord')}/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>
+    <SmartSelect value={target} onChange={setTarget} aria-label={t('common.record')} placeholder={t('documents.documentViewer.chooseARecord')}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</SmartSelect>
    </label>
   </div>
   {target?<DocumentList key={kind+target} targetType={kind} targetId={Number(target)} title={t('common.files')}/>:<EmptyState title={t('documents.documentViewer.chooseARecordTo')}/>}

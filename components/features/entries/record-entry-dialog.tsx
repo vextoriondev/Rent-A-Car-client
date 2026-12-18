@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useState} from 'react';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -85,10 +86,10 @@ export function RecordEntryDialog(){
      <div className="entry-form">
       <div className="form-grid">
        <FormField control={form.control} name="type" render={({field})=><FormItem><FormLabel>{t('entries.recordEntryDialog.entryType')}</FormLabel><Select value={field.value} onValueChange={x=>changeType(x as EntryType)}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{entryTypes.filter(x=>x==='Expense'||canPay).map(x=><SelectItem value={x} key={x}>{entryTypeLabel(x)}</SelectItem>)}</SelectContent></Select><FormMessage/></FormItem>}/>
-       <FormField control={form.control} name="agreementId" render={({field})=><FormItem><FormLabel>{t('common.agreement')}</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{store.agreements.map(a=><SelectItem key={a.id} value={a.id}>{a.id} · {a.vehicle}</SelectItem>)}</SelectContent></Select><FormMessage/></FormItem>}/>
+       <FormField control={form.control} name="agreementId" render={({field})=><FormItem><FormLabel>{t('common.agreement')}</FormLabel><FormControl><SmartSelect value={field.value} onChange={field.onChange}>{store.agreements.map(a=><option key={a.id} value={a.id}>{a.id} · {a.vehicle}</option>)}</SmartSelect></FormControl><FormMessage/></FormItem>}/>
        <FormField control={form.control} name="amount" render={({field})=><FormItem><FormLabel>{t('entries.recordEntryDialog.amountBdt')}</FormLabel><FormControl><Input {...field} type="text" inputMode="numeric" placeholder={t('entry.amountExample')}/></FormControl><FormMessage/></FormItem>}/>
        <FormField control={form.control} name="date" render={({field})=><FormItem><FormLabel>{t('entries.recordEntryDialog.eventDate')}</FormLabel><FormControl><Input {...field} type="date"/></FormControl><FormMessage/></FormItem>}/>
-       <FormField control={form.control} name="category" render={({field})=><FormItem><FormLabel>{t('common.category')}</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{categoryOptions.map(o=><SelectItem value={o.value} key={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage/></FormItem>}/>
+       <FormField control={form.control} name="category" render={({field})=><FormItem><FormLabel>{t('common.category')}</FormLabel><FormControl><SmartSelect value={field.value} onChange={field.onChange}>{categoryOptions.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</SmartSelect></FormControl><FormMessage/></FormItem>}/>
        <FormField control={form.control} name="reference" render={({field})=><FormItem><FormLabel>{t('common.reference')}</FormLabel><FormControl><Input {...field} placeholder={t('entries.recordEntryDialog.receiptBankReference')}/></FormControl><FormMessage/></FormItem>}/>
        {isExpense&&<>
         <FormField control={form.control} name="payer" render={({field})=><FormItem><FormLabel>{t('common.paidBy')}</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{parties.map(x=><SelectItem value={x} key={x}>{partyLabel(x)}</SelectItem>)}</SelectContent></Select><FormMessage/></FormItem>}/>

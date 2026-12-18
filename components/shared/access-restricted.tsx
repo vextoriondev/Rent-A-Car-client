@@ -51,7 +51,7 @@ export function AccessRestricted({
           </div>
 
           <p className="text-xs text-slate-500 leading-relaxed">
-            Module-level security is enforced by TASIN Enterprise Dynamic RBAC. You can submit an access request to the Super Administrator for review and instant workspace provisioning.
+            You can submit an access request to the Super Administrator for review and instant workspace provisioning.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">

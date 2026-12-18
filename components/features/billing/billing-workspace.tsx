@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {CheckCircle2,CircleAlert,FilePlus2,Landmark,Plus,Split} from 'lucide-react';
 import {apiRequest,livePost} from '@/lib/api';
@@ -7,7 +8,7 @@ import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {EmptyState} from '@/components/shared/empty-state';
 import {ErrorState} from '@/components/shared/error-state';
 import {Money} from '@/components/shared/money';
@@ -92,10 +93,7 @@ export function BillingWorkspace(){
    <SectionHeading title={t('common.chargesInvoicesAndLedger')} subtitle={t('billing.billingWorkspace.extraChargesCreditsAnd')}/>
    <div className="billing-toolbar">
     <label>{t('common.agreement2')}
-     <Select value={current.id} onValueChange={setAgreementId}>
-      <SelectTrigger aria-label={t('common.agreement')}><SelectValue/></SelectTrigger>
-      <SelectContent>{options.map(a=><SelectItem key={a.id} value={a.id}>{a.id} · {a.vehicle} · {a.customer}</SelectItem>)}</SelectContent>
-     </Select>
+     <SmartSelect value={current.id} onChange={setAgreementId} aria-label={t('common.agreement')}>{options.map(a=><option key={a.id} value={a.id}>{a.id} · {a.vehicle} · {a.customer}</option>)}</SmartSelect>
     </label>
     <div className="settlement-buttons">
      <Can action="finance">

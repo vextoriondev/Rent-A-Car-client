@@ -50,7 +50,7 @@ export default function DashboardPage(){
       .then(data => {
         if (mounted && data) setKpis(data);
       })
-      .catch((e: any) => { if (mounted) setLoadError(e?.message || 'The dashboard data could not be loaded. The server may need a database update.'); })
+      .catch((e: any) => { if (mounted) setLoadError(e?.message || 'The dashboard data could not be loaded. Please try again.'); })
       .finally(() => {
         if (mounted) setLoading(false);
       });
@@ -271,7 +271,7 @@ export default function DashboardPage(){
         <Card style={{padding:16,borderRadius:12,background:'#fff',border:'1px solid #e2e8f0'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
             <h3 style={{fontSize:14,fontWeight:750,color:'#0f172a',margin:0,display:'flex',alignItems:'center',gap:6}}>
-              <span style={{color:'#1677ff'}}>❖</span> Financial Overview (Live Neon DB)
+              <span style={{color:'#1677ff'}}>❖</span> Financial Overview
             </h3>
             <div style={{display:'flex',alignItems:'center',gap:8}}>
               {prevMonth && (
@@ -537,7 +537,7 @@ export default function DashboardPage(){
               </div>
               <span style={{fontSize:11,color:'#64748b',display:'block'}}>Owner Payable</span>
               <strong style={{fontSize:15,fontWeight:800,color:'#0f172a',display:'block',margin:'2px 0 2px'}}>{ownerDue}</strong>
-              <small style={{fontSize:10.5,color:'#f97316',fontWeight:700}}>Due in Neon DB</small>
+              <small style={{fontSize:10.5,color:'#f97316',fontWeight:700}}>Outstanding</small>
             </div>
 
             {/* Customer Due */}
@@ -547,7 +547,7 @@ export default function DashboardPage(){
               </div>
               <span style={{fontSize:11,color:'#64748b',display:'block'}}>Client Receivable</span>
               <strong style={{fontSize:15,fontWeight:800,color:'#0f172a',display:'block',margin:'2px 0 2px'}}>{customerDue}</strong>
-              <small style={{fontSize:10.5,color:'#1677ff',fontWeight:700}}>Due in Neon DB</small>
+              <small style={{fontSize:10.5,color:'#1677ff',fontWeight:700}}>Outstanding</small>
             </div>
 
             {/* Garage Due */}
@@ -557,7 +557,7 @@ export default function DashboardPage(){
               </div>
               <span style={{fontSize:11,color:'#64748b',display:'block'}}>Garage Payable</span>
               <strong style={{fontSize:15,fontWeight:800,color:'#0f172a',display:'block',margin:'2px 0 2px'}}>{garageDue}</strong>
-              <small style={{fontSize:10.5,color:'#9333ea',fontWeight:700}}>Due in Neon DB</small>
+              <small style={{fontSize:10.5,color:'#9333ea',fontWeight:700}}>Outstanding</small>
             </div>
 
             {/* Driver Due */}
@@ -567,7 +567,7 @@ export default function DashboardPage(){
               </div>
               <span style={{fontSize:11,color:'#64748b',display:'block'}}>Driver Payable</span>
               <strong style={{fontSize:15,fontWeight:800,color:'#0f172a',display:'block',margin:'2px 0 2px'}}>{driverDue}</strong>
-              <small style={{fontSize:10.5,color:'#2563eb',fontWeight:700}}>Due in Neon DB</small>
+              <small style={{fontSize:10.5,color:'#2563eb',fontWeight:700}}>Outstanding</small>
             </div>
           </div>
         </Card>

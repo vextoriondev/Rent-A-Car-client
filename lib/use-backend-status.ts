@@ -25,11 +25,19 @@ export function useBackendStatus() {
 
   useEffect(() => {
     let mounted = true;
+    let pending = false;
+    function offline() {
+      setStatus({connected: false});
+      setLoading(false);
+    }
     async function check() {
+      if (!navigator.onLine) return offline();
+      if (pending || document.hidden) return;
+      pending = true;
       try {
         const res = await fetchConnectionStatus();
         if (mounted) {
-          setStatus(res);
+          setStatus(navigator.onLine ? res : {connected: false});
           setError(null);
         }
       } catch (err: any) {
@@ -38,14 +46,25 @@ export function useBackendStatus() {
           setError(err?.message || 'Backend offline');
         }
       } finally {
+        pending = false;
         if (mounted) setLoading(false);
       }
     }
+    function reconnect() {
+      if (!pending && !document.hidden) setLoading(true);
+      void check();
+    }
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', check);
     check();
     const interval = setInterval(check, 30000); // 30s heartbeat
     return () => {
       mounted = false;
       clearInterval(interval);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', check);
     };
   }, []);
 

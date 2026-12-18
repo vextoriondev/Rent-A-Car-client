@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {Receipt,Plus,Eye,CheckCircle2,X,ChevronLeft,ChevronRight,Search,Filter,PieChart as PieIcon} from 'lucide-react';
@@ -281,13 +282,10 @@ export default function ExpensesPage(){
         />
       </div>
 
-      <Select value={categoryF} onValueChange={v=>{setCategoryF(v);setPage(1)}}>
-        <SelectTrigger style={{minWidth:150}}><SelectValue placeholder="Category"/></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="All">All Categories</SelectItem>
-          {CATEGORIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <SmartSelect value={categoryF} onChange={v=>{setCategoryF(v);setPage(1)}} style={{minWidth:150}} placeholder="Category">
+          <option value="All">All Categories</option>
+          {CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
+        </SmartSelect>
 
       <Select value={methodF} onValueChange={v=>{setMethodF(v);setPage(1)}}>
         <SelectTrigger style={{minWidth:140}}><SelectValue placeholder="Method"/></SelectTrigger>
@@ -299,13 +297,10 @@ export default function ExpensesPage(){
         </SelectContent>
       </Select>
 
-      <Select value={vehicleF} onValueChange={v=>{setVehicleF(v);setPage(1)}}>
-        <SelectTrigger style={{minWidth:160}}><SelectValue placeholder="Vehicle"/></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="All">All Vehicles</SelectItem>
-          {vehicles.map((v: any)=><SelectItem key={v.id} value={v.id}>{v.registration}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <SmartSelect value={vehicleF} onChange={v=>{setVehicleF(v);setPage(1)}} style={{minWidth:160}} placeholder="Vehicle">
+          <option value="All">All Vehicles</option>
+          {vehicles.map((v: any)=><option key={v.id} value={v.id}>{v.registration}</option>)}
+        </SmartSelect>
 
       <div style={{marginLeft:'auto',display:'flex',gap:8}}>
         <Button variant="outline" onClick={handleExportCSV}>Export CSV</Button>
@@ -381,12 +376,9 @@ export default function ExpensesPage(){
 
             <label>
               <span className="field-label">Category *</span>
-              <Select value={form.category} onValueChange={v=>setForm(f=>({...f,category:v as ExpenseCategory}))}>
-                <SelectTrigger><SelectValue/></SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SmartSelect value={form.category} onChange={v=>setForm(f=>({...f,category:v as ExpenseCategory}))}>
+                  {CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
+                </SmartSelect>
             </label>
 
             <label>
@@ -415,12 +407,9 @@ export default function ExpensesPage(){
 
             <label>
               <span className="field-label">Source Account</span>
-              <Select value={form.account} onValueChange={v=>setForm(f=>({...f,account:v}))}>
-                <SelectTrigger><SelectValue/></SelectTrigger>
-                <SelectContent>
-                  {accounts.map(a=><SelectItem key={a.id} value={a.name}>{a.name} ({fmt(a.currentBalance)})</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SmartSelect value={form.account} onChange={v=>setForm(f=>({...f,account:v}))}>
+                  {accounts.map(a=><option key={a.id} value={a.name}>{a.name} ({fmt(a.currentBalance)})</option>)}
+                </SmartSelect>
             </label>
           </div>
 
@@ -433,13 +422,10 @@ export default function ExpensesPage(){
           <div className="form-grid">
             <label>
               <span className="field-label">Related Vehicle (Optional)</span>
-              <Select value={form.vehicleId||'NONE'} onValueChange={v=>setForm(f=>({...f,vehicleId:v==='NONE'?'':v}))}>
-                <SelectTrigger><SelectValue placeholder="Office / None"/></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">— Office / General Expense —</SelectItem>
-                  {vehicles.map(v=><SelectItem key={v.id} value={v.id}>{v.registration} ({v.model})</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={form.vehicleId||'NONE'} onChange={v=>setForm(f=>({...f,vehicleId:v==='NONE'?'':v}))} placeholder="Office / None">
+                  <option value="NONE">— Office / General Expense —</option>
+                  {vehicles.map(v=><option key={v.id} value={v.id}>{v.registration} ({v.model})</option>)}
+                </SmartSelect>
             </label>
 
             <label>

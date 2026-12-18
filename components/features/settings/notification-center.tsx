@@ -104,7 +104,7 @@ function MaskingCard({s, onSaved, toast}: CardProps) {
     <Card className="p-5 space-y-3">
       <h3 className="text-base font-bold">Masking Sender ID and live limits</h3>
       {s.warnings.map((w: string) => <div key={w} className="flex gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800"><ShieldAlert size={14} />{w}</div>)}
-      <p className="text-[11px] text-slate-500">The requested Sender ID is “TASIN”. Alpha&apos;s API cannot tell this app whether a Sender ID is approved: confirm approval with Alpha before ticking the box.</p>
+      <p className="text-[11px] text-slate-500">The requested Sender ID is “TASIN”. The provider cannot confirm whether a Sender ID is approved: confirm approval with Alpha before ticking the box.</p>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.maskingRequired} onChange={(e) => set('maskingRequired', e.target.checked)} /> Require Masking SMS (never fall back to non-masking)</label>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.senderIdApproved} onChange={(e) => set('senderIdApproved', e.target.checked)} /> Alpha has approved the saved Sender ID</label>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -125,7 +125,7 @@ function EmailCard({s, onSaved, toast}: CardProps) {
     <Card className="p-5 space-y-3">
       <h3 className="text-base font-bold">Email Configuration</h3>
       <div className={`rounded-md p-2 text-xs ${p.configured ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
-        {p.configured ? 'Resend is configured on the server. The sender address comes from EMAIL_FROM_ADDRESS.' : 'No email provider credentials are set on the server (RESEND_API_KEY and EMAIL_FROM_ADDRESS). Emails are recorded as skipped; nothing is sent.'}
+        {p.configured ? 'Email delivery is configured.' : 'Email delivery is not set up. Messages will be marked as skipped.'}
         {p.lastTestMessage && <div className="mt-1">Last test: {p.lastTestMessage}</div>}
       </div>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.emailEnabled} onChange={(e) => set('emailEnabled', e.target.checked)} /> Email notifications on</label>

@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect, useState} from 'react';
 import {apiRequest, currentOrgId, chooseOrg} from '@/lib/api';
 
@@ -13,9 +14,9 @@ export function OrgSwitcher() {
   }, []);
   if (orgs.length < 2) return null;
   return (
-    <select aria-label="Company" value={current} onChange={e => chooseOrg(Number(e.target.value))}
+    <SmartSelect aria-label="Company" value={current} onChange={v => chooseOrg(Number(v))}
       style={{border: '1px solid #cbd5e1', borderRadius: 8, padding: '6px 8px', fontSize: 12, background: '#fff', maxWidth: 190}}>
       {orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-    </select>
+    </SmartSelect>
   );
 }

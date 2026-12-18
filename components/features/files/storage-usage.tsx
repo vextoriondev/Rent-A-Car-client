@@ -12,7 +12,7 @@ export function StorageUsageCard() {
   return (
     <section aria-label="Storage usage" style={{border: '1px solid #e2e8f0', borderRadius: 12, background: '#fff', padding: 16}}>
       <h3 style={{margin: '0 0 4px', fontSize: 15, fontWeight: 700}}>Files & storage</h3>
-      <p style={{margin: '0 0 12px', fontSize: 12.5, color: '#64748b'}}>Photos and documents are kept in {u?.backend === 's3' ? 'cloud object storage' : 'server storage'}; only their details are in the database.</p>
+      <p style={{margin: '0 0 12px', fontSize: 12.5, color: '#64748b'}}>Storage used by your photos and documents.</p>
       {err && <div role="alert" style={{color: '#b42318', fontSize: 13}}>{err}</div>}
       {!u && !err && <span style={{fontSize: 13, color: '#64748b'}}>Loading…</span>}
       {u && (

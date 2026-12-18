@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
@@ -10,7 +11,7 @@ import {useRentflowStore} from '@/lib/store-context';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {Table,TableBody,TableCell,TableFooter,TableHead,TableHeader,TableRow} from '@/components/ui/table';
 import {Badge} from '@/components/ui/badge';
 import {DownloadButtons} from '@/components/shared/download-buttons';
@@ -70,7 +71,7 @@ export function DailyExpenses(){
  const stem=`rentflow-daily-expenses-${date}`;
  const num=(v:string)=>Number(v);
  const select=(label:string,value:string,set:(v:string)=>void,options:{value:string;label:string}[])=>
-  <Select value={value} onValueChange={set}><SelectTrigger aria-label={label}><SelectValue/></SelectTrigger><SelectContent><SelectItem value={ALL}>{t('common.all')}</SelectItem>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>;
+  <SmartSelect value={value} onChange={set} aria-label={label}><option value={ALL}>{t('common.all')}</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</SmartSelect>;
 
  return <>
   <Card>

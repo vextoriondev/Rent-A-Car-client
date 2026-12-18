@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useState, useEffect, useMemo} from 'react';
 import {downloadXlsx} from '@/lib/xlsx';
 import {BankReconciliation} from '@/components/features/finance/bank-reconciliation';
@@ -468,36 +469,30 @@ export default function AccountsPage(){
         <DialogContent style={{maxWidth:500}}>
           <DialogHeader>
             <DialogTitle>Transfer Funds Between Accounts</DialogTitle>
-            <DialogDescription>Move money between cash boxes and bank accounts atomically.</DialogDescription>
+            <DialogDescription>Move money between cash boxes and bank accounts.</DialogDescription>
           </DialogHeader>
 
           <div style={{display:'flex',flexDirection:'column',gap:12,padding:'8px 0'}}>
             <label>
               <span className="field-label">From Account (Source) *</span>
-              <Select value={String(transferData.from_account_id)} onValueChange={v => setTransferData(d => ({ ...d, from_account_id: Number(v) }))}>
-                <SelectTrigger><SelectValue/></SelectTrigger>
-                <SelectContent>
+              <SmartSelect value={String(transferData.from_account_id)} onChange={v => setTransferData(d => ({ ...d, from_account_id: Number(v) }))}>
                   {accounts.map(a => (
-                    <SelectItem key={a.id} value={String(a.id)}>
+                    <option key={a.id} value={String(a.id)}>
                       {a.name} ({fmt(a.currentBalance)})
-                    </SelectItem>
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
+                </SmartSelect>
             </label>
 
             <label>
               <span className="field-label">To Account (Destination) *</span>
-              <Select value={String(transferData.to_account_id)} onValueChange={v => setTransferData(d => ({ ...d, to_account_id: Number(v) }))}>
-                <SelectTrigger><SelectValue/></SelectTrigger>
-                <SelectContent>
+              <SmartSelect value={String(transferData.to_account_id)} onChange={v => setTransferData(d => ({ ...d, to_account_id: Number(v) }))}>
                   {accounts.map(a => (
-                    <SelectItem key={a.id} value={String(a.id)}>
+                    <option key={a.id} value={String(a.id)}>
                       {a.name} ({fmt(a.currentBalance)})
-                    </SelectItem>
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
+                </SmartSelect>
             </label>
 
             <label>

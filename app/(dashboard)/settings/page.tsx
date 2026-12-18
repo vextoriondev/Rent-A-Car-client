@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import React, { useState, useEffect } from 'react';
 import {
   Settings, Building, Users, Shield, Globe, Database, Plus, CheckCircle2,
@@ -529,7 +530,7 @@ export default function SettingsPage() {
       currency: company.currency || 'BDT',
       timezone: company.timezone || 'Asia/Dhaka',
     })
-      .then(() => showToast('✓ Company profile updated in production database'))
+      .then(() => showToast('✓ Company profile updated'))
       .catch(() => showToast('Error saving company profile'));
   }
 
@@ -765,7 +766,7 @@ export default function SettingsPage() {
         };
       });
       await saveUserPermissionsMatrix(1, selectedUserId, payload);
-      showToast('✓ Permissions matrix updated and persisted to database');
+      showToast('✓ Permissions saved');
       loadUsersList();
     } catch (err: any) {
       showToast(err.message || 'Error saving permissions');
@@ -925,7 +926,7 @@ export default function SettingsPage() {
             System Settings & Access Governance
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Enterprise RBAC matrix, employee access requests, identity directory, and system parameters
+            Manage users, permissions, access requests and company settings
           </p>
         </div>
 
@@ -947,7 +948,7 @@ export default function SettingsPage() {
             <Users size={14} /> User Accounts ({users.length})
           </TabsTrigger>
           <TabsTrigger value="permissions" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            <Shield size={14} /> RBAC Matrix
+            <Shield size={14} /> Permissions
           </TabsTrigger>
           <TabsTrigger value="requests" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm relative">
             <KeyRound size={14} /> Access Requests
@@ -1217,19 +1218,19 @@ export default function SettingsPage() {
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Shield className="text-blue-600" size={18} />
-                  Dynamic 15-Module RBAC Permission Matrix
+                  Module permissions
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Granular action authorization stored in database per user across all system modules
+                  Choose what each user can do in each module
                 </p>
               </div>
 
               {/* Target User Selector */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold text-slate-700">Target User:</span>
-                <select
+                <SmartSelect
                   value={selectedUserId}
-                  onChange={e => setSelectedUserId(e.target.value)}
+                  onChange={v => setSelectedUserId(v)}
                   className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {users.map(u => (
@@ -1237,7 +1238,7 @@ export default function SettingsPage() {
                       {u.name || u.username} ({u.role}{u.isSuperAdmin ? ' ★' : ''})
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
 
                 <Button
                   onClick={handleSavePermissionsMatrix}
@@ -1312,7 +1313,7 @@ export default function SettingsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {loadingMatrix ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400">Loading module permissions matrix...</td>
+                      <td colSpan={7} className="py-12 text-center text-slate-400">Loading permissions...</td>
                     </tr>
                   ) : (
                     SYSTEM_MODULES.map(m => {
@@ -1604,7 +1605,7 @@ export default function SettingsPage() {
           <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl">
             <h3 className="text-base font-bold text-slate-900 mb-1">Data Backup</h3>
             <p className="text-xs text-slate-500 mb-6">
-              Export this workspace's database records. Uploaded documents and photos are not included.
+              Export this workspace's records. Uploaded documents and photos are not included.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1661,7 +1662,7 @@ export default function SettingsPage() {
               Create User & Assign 15-Module Workspace Access
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Configure employee profile, authentication credentials, and authorize module permissions atomically in a single transaction
+              Set up the employee profile, login details and permissions
             </DialogDescription>
           </DialogHeader>
 
@@ -1878,7 +1879,7 @@ export default function SettingsPage() {
               Edit User Profile & Module Access: {editingUser?.username}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Update personal details and adjust the 15-module permission matrix atomically in the database
+              Update personal details and permissions together
             </DialogDescription>
           </DialogHeader>
 
@@ -1997,7 +1998,7 @@ export default function SettingsPage() {
                     </span>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      Loaded directly from database. Modify toggles and save atomically.
+                      Choose permissions and save your changes.
                     </p>
                   )}
                 </div>
@@ -2005,7 +2006,7 @@ export default function SettingsPage() {
                 {loadingEditPerms ? (
                   <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
                     <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-blue-500" />
-                    Fetching user module permissions from Neon PostgreSQL...
+                    Loading user permissions...
                   </div>
                 ) : (
                   <PermissionMatrixEditor

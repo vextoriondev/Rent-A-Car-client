@@ -1,11 +1,12 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useState} from 'react';
 import {apiRequest,livePost} from '@/lib/api';
 import {useRentflowStore} from '@/lib/store-context';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {Textarea} from '@/components/ui/textarea';
 import {ErrorState} from '@/components/shared/error-state';
 import type {PartyOption,Version} from './terms-types';
@@ -22,8 +23,8 @@ const responsible=['owner','operator','customer','driver'];
 const title=(v:string)=>partyLabel(v);
 const providers=[...roles.map(v=>({value:v,label:title(v)})),{value:'none',label: t('common.noDriverVehicleOnly')}];
 
-function Pick({label,value,onChange,options}:{label:string;value:string;onChange:(v:string)=>void;options:{value:string;label:string}[]}){
- return <label>{label}<Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></label>;
+function Pick({label,value,onChange,options,entity}:{entity?:'owner'|'driver';label:string;value:string;onChange:(v:string)=>void;options:{value:string;label:string}[]}){
+ return <label>{label}<SmartSelect entity={entity} value={value} onChange={onChange} aria-label={label}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</SmartSelect></label>;
 }
 const plain=(list:string[])=>list.map(v=>({value:v,label:title(v)}));
 
@@ -130,8 +131,7 @@ export function AssignDriverDialog({open,agreementPk,currentDriverId,onClose,onD
    <DialogHeader><DialogTitle>{t('common.assignDriver')}</DialogTitle><DialogDescription>{t('terms.assignNote')}</DialogDescription></DialogHeader>
    <div className="entry-form">
     {!list&&!loadError&&<p className="note">{t('agreements.termsDialogs.loadingDrivers')}</p>}
-    {list&&options.length===0&&<p className="note">{t('agreements.termsDialogs.thereIsNoOther')}</p>}
-    {options.length>0&&<Pick label={t('agreements.termsDialogs.newDriver')} value={driver} onChange={setDriver} options={options}/>}
+    {list&&<Pick entity="driver" label={t('agreements.termsDialogs.newDriver')} value={driver} onChange={setDriver} options={options}/>}
     <label>{t('common.effectiveFrom')}<Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
     <label>{t('agreements.termsDialogs.salaryOverrideOptional')}<Input inputMode="numeric" value={salary} onChange={e=>setSalary(e.target.value)} placeholder={t('agreements.termsDialogs.leaveEmptyToUse')}/></label>
     {warnings.length>0&&<ul className="exception warning">{warnings.map(w=><li key={w}>{w}</li>)}</ul>}
@@ -163,8 +163,7 @@ export function TransferOwnerDialog({open,vehicleId,currentOwnerId,onClose,onDon
    <DialogHeader><DialogTitle>{t('common.transferOwnership')}</DialogTitle><DialogDescription>{t('agreements.termsDialogs.ownerRentForMonths')}</DialogDescription></DialogHeader>
    <div className="entry-form">
     {!list&&!loadError&&<p className="note">{t('agreements.termsDialogs.loadingOwners')}</p>}
-    {list&&options.length===0&&<p className="note">{t('agreements.termsDialogs.thereIsNoOther2')}</p>}
-    {options.length>0&&<Pick label={t('agreements.termsDialogs.newOwner')} value={owner} onChange={setOwner} options={options}/>}
+    {list&&<Pick entity="owner" label={t('agreements.termsDialogs.newOwner')} value={owner} onChange={setOwner} options={options}/>}
     <label>{t('common.effectiveFrom')}<Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
     {(loadError||error)&&<ErrorState message={loadError||error}/>}
     <div className="sheet-footer"><Button disabled={busy||!owner||!from} onClick={()=>void submit()}>{t('common.transferOwnership')}</Button><Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button></div>

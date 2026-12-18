@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import React, { useState, useEffect } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
@@ -28,7 +29,7 @@ export const SYSTEM_MODULES = [
   { key: 'vehicle_search', name: 'Vehicle Search & Statements', desc: 'Global registration search, duty timeline, logs' },
   { key: 'reports', name: 'Reports & Analytics', desc: 'Vehicle P&L, ledger statements, custom report builder' },
   { key: 'notifications', name: 'Notifications & Reminders', desc: 'Document expiry alerts and scheduled reminders' },
-  { key: 'settings', name: 'Settings & User Management', desc: 'RBAC matrix, user accounts, database backup' },
+  { key: 'settings', name: 'Settings & User Management', desc: 'Permissions, user accounts and backups' },
 ];
 
 interface AccessRequestModalProps {
@@ -196,9 +197,9 @@ export function AccessRequestModal({
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                 Select Workspace / Module
               </label>
-              <select
+              <SmartSelect
                 value={selectedModule}
-                onChange={e => setSelectedModule(e.target.value)}
+                onChange={v => setSelectedModule(v)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all outline-none"
               >
                 {SYSTEM_MODULES.map(m => {
@@ -209,7 +210,7 @@ export function AccessRequestModal({
                     </option>
                   );
                 })}
-              </select>
+              </SmartSelect>
               <p className="text-xs text-slate-500 mt-1.5">
                 {getModuleMeta(selectedModule).desc}
               </p>

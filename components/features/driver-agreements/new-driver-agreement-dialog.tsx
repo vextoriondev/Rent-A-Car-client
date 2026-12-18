@@ -1,11 +1,12 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useState} from 'react';
 import {apiRequest,livePost} from '@/lib/api';
 import {useRentflowStore} from '@/lib/store-context';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {Textarea} from '@/components/ui/textarea';
 import {ErrorState} from '@/components/shared/error-state';
 import type {Option} from './types';
@@ -54,11 +55,11 @@ export function NewDriverAgreementDialog({open,onClose,onDone}:{open:boolean;onC
    <DialogHeader><DialogTitle>{t('common.newDriverAgreement')}</DialogTitle><DialogDescription>{t('driverAgr.intro')}</DialogDescription></DialogHeader>
    <div className="entry-form">
     <label>{t('common.driverWord')}
-     <Select value={driver} onValueChange={setDriver}><SelectTrigger aria-label={t('common.driver')}><SelectValue/></SelectTrigger><SelectContent>{(drivers||[]).map(d=><SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}<SelectItem value={NEW}>{t('driverAgreements.newDriverAgreementDialog.aNewDriver')}</SelectItem></SelectContent></Select>
+     <SmartSelect entity="driver" loading={drivers===null} value={driver} onChange={setDriver} aria-label={t('common.driver')}>{(drivers||[]).map(d=><option key={d.id} value={String(d.id)}>{d.name}</option>)}<option value={NEW}>{t('driverAgreements.newDriverAgreementDialog.aNewDriver')}</option></SmartSelect>
     </label>
     {creatingDriver&&<label>{t('driverAgr.newDriverName')}<Input value={name} onChange={e=>setName(e.target.value)} placeholder={t('driverAgreements.newDriverAgreementDialog.fullName')}/></label>}
     <label>{t('driverAgr.usualCar')}
-     <Select value={vehicle} onValueChange={setVehicle}><SelectTrigger aria-label={t('common.usualVehicle')}><SelectValue/></SelectTrigger><SelectContent><SelectItem value={NONE}>{t('driverAgreements.newDriverAgreementDialog.noParticularVehicle')}</SelectItem>{vehicles.map(v=><SelectItem key={v.id} value={String(v.id)}>{v.registration} · {v.model_name}</SelectItem>)}</SelectContent></Select>
+     <SmartSelect entity="vehicle" value={vehicle} onChange={setVehicle} aria-label={t('common.usualVehicle')}><option value={NONE}>{t('driverAgreements.newDriverAgreementDialog.noParticularVehicle')}</option>{vehicles.map(v=><option key={v.id} value={String(v.id)}>{v.registration} · {v.model_name}</option>)}</SmartSelect>
     </label>
     <label>{t('common.starts')}<Input type="date" value={start} onChange={e=>setStart(e.target.value)}/></label>
     <label>{t('driverAgreements.newDriverAgreementDialog.endsOptional')}<Input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></label>

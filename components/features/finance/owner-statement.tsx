@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {FileSpreadsheet, Printer, Receipt} from 'lucide-react';
 import {Card} from '@/components/ui/card';
@@ -77,7 +78,7 @@ export function OwnerStatement({ownerId, ownerName, refreshKey = 0}: {ownerId: s
         <select aria-label="Period type" value={mode} onChange={e => setMode(e.target.value as any)} style={sel}><option value="all">All dates</option><option value="month">Month</option><option value="range">Custom dates</option></select>
         {mode === 'month' && <Input type="month" value={month} onChange={e => setMonth(e.target.value)} />}
         {mode === 'range' && <><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></>}
-        {s && s.vehicles.filter((v: any) => v.vehicleId).length > 1 && <select aria-label="Vehicle" value={vehicle} onChange={e => setVehicle(e.target.value)} style={sel}><option value="">All vehicles (consolidated)</option>{s.vehicles.filter((v: any) => v.vehicleId).map((v: any) => <option key={v.vehicle} value={v.vehicleId ?? ''}>{v.vehicle}</option>)}</select>}
+        {s && s.vehicles.filter((v: any) => v.vehicleId).length > 1 && <SmartSelect aria-label="Vehicle" value={vehicle} onChange={v => setVehicle(v)} style={sel}><option value="">All vehicles (consolidated)</option>{s.vehicles.filter((v: any) => v.vehicleId).map((v: any) => <option key={v.vehicle} value={v.vehicleId ?? ''}>{v.vehicle}</option>)}</SmartSelect>}
         <button className="btn-reset" onClick={excel} disabled={!s}><FileSpreadsheet size={14} /> Excel</button>
         <button className="btn-reset" onClick={print} disabled={!s}><Printer size={14} /> PDF / Print A4</button>
       </div>

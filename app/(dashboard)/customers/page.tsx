@@ -231,7 +231,7 @@ export default function CustomersPage(){
       setEditOpen(false);
       showToast(`Client ${payload.name} updated successfully`);
     } catch {
-      showToast('Error updating client in database');
+      showToast('Error updating client');
     }
   }
 
@@ -243,7 +243,7 @@ export default function CustomersPage(){
       setDeleteOpen(false);
       showToast(`Client ${activeClient.name} deleted`);
     } catch {
-      showToast('Error deleting client from database');
+      showToast('Error deleting client');
     }
   }
 
@@ -277,7 +277,7 @@ export default function CustomersPage(){
           </div>
           <div>
             <h1 style={{fontSize:22,fontWeight:800,color:'#0f172a',margin:0,lineHeight:1.2}}>Clients Management</h1>
-            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage corporate accounts, client contracts and billing synced with Neon DB</p>
+            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Manage corporate accounts, client contracts and billing</p>
           </div>
         </div>
 
@@ -408,7 +408,7 @@ export default function CustomersPage(){
               {paged.length === 0 ? (
                 <tr>
                   <td colSpan={11} style={{padding:'32px 16px',textAlign:'center',color:'#64748b'}}>
-                    {loading ? 'Loading clients from Neon DB...' : 'No clients found in database.'}
+                    {loading ? 'Loading clients...' : 'No clients found.'}
                   </td>
                 </tr>
               ) : (
@@ -679,7 +679,7 @@ export default function CustomersPage(){
         <DialogContent style={{maxWidth:480}}>
           <DialogHeader>
             <DialogTitle>Collect Payment: {activeClient?.name}</DialogTitle>
-            <DialogDescription>Record a cash, bank or mobile wallet collection against client dues in Neon DB.</DialogDescription>
+            <DialogDescription>Record a cash, bank or mobile wallet collection against client dues.</DialogDescription>
           </DialogHeader>
 
           <div style={{display:'flex',flexDirection:'column',gap:14,padding:'10px 0'}}>
@@ -743,7 +743,7 @@ export default function CustomersPage(){
         <DialogContent style={{maxWidth:560}}>
           <DialogHeader>
             <DialogTitle>Add New Client / Corporate Partner</DialogTitle>
-            <DialogDescription>Register a new client organisation or individual account into Neon DB.</DialogDescription>
+            <DialogDescription>Register a new client organisation or individual account.</DialogDescription>
           </DialogHeader>
 
           <div className="entry-form">
@@ -830,7 +830,7 @@ export default function CustomersPage(){
         <DialogContent style={{maxWidth:560}}>
           <DialogHeader>
             <DialogTitle>Edit Client: {activeClient?.name}</DialogTitle>
-            <DialogDescription>Update client credentials, contact info or status in Neon DB.</DialogDescription>
+            <DialogDescription>Update client credentials, contact info or status.</DialogDescription>
           </DialogHeader>
 
           <div className="entry-form">
@@ -930,7 +930,7 @@ export default function CustomersPage(){
               <AlertTriangle size={20}/> Confirm Deletion
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete client <b>{activeClient?.name}</b>? This action permanently removes them from Neon DB.
+              Are you sure you want to delete client <b>{activeClient?.name}</b>? This permanently removes their record.
             </DialogDescription>
           </DialogHeader>
 

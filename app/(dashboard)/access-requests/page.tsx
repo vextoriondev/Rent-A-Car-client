@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import React, { useState, useEffect } from 'react';
 import {
   KeyRound, Shield, CheckCircle2, Clock, XCircle, AlertCircle,
@@ -423,7 +424,7 @@ export default function AccessRequestsPage() {
             </div>
           </div>
           <div className="mt-2 text-2xl font-bold text-emerald-900">{summary.approved}</div>
-          <p className="text-[11px] text-emerald-700/80 mt-0.5">Permissions active in DB</p>
+          <p className="text-[11px] text-emerald-700/80 mt-0.5">Active permissions</p>
         </Card>
 
         {/* Rejected Requests */}
@@ -482,16 +483,16 @@ export default function AccessRequestsPage() {
               />
             </div>
 
-            <select
+            <SmartSelect
               value={moduleFilter}
-              onChange={e => setModuleFilter(e.target.value)}
+              onChange={v => setModuleFilter(v)}
               className="w-full sm:w-48 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 h-9"
             >
               <option value="ALL">All 15 Modules</option>
               {SYSTEM_MODULES.map(m => (
                 <option key={m.key} value={m.key}>{m.name}</option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
         </div>
 
@@ -716,7 +717,7 @@ export default function AccessRequestsPage() {
                   Access Request Review #{activeRequest?.id || ''}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
-                  Evaluate employee requirements and authorize granular permissions in production DB
+                  Review the request and choose which permissions to grant
                 </DialogDescription>
               </div>
 
@@ -762,7 +763,7 @@ export default function AccessRequestsPage() {
                   <div className="mt-3 pt-3 border-t border-slate-200/80">
                     <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5 flex items-center justify-between">
                       <span>Currently Granted Modules ({((reviewDetails.current_granted_modules || reviewDetails.currentGrantedModules) as string[]).length})</span>
-                      <span className="text-[10px] text-slate-400">Direct from DB</span>
+                      <span className="text-[10px] text-slate-400">Current permissions</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {((reviewDetails.current_granted_modules || reviewDetails.currentGrantedModules) as string[]).length === 0 ? (

@@ -30,6 +30,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import {RentflowStoreProvider,useRentflowStore} from '@/lib/store-context';
+import {SelectionPermissions} from '@/components/shared/smart-select';
 import {useBackendStatus} from '@/lib/use-backend-status';
 import {SourceDrawer} from '@/components/shared/source-drawer';
 import {PaymentNotifyStatus} from '@/components/features/notify/payment-notify';
@@ -59,7 +60,8 @@ function DashboardShell({children}:{children:React.ReactNode}){
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenu, setMobileMenu] = useState(false);
-  const {isConnected} = useBackendStatus();
+  const {isConnected, loading: checking} = useBackendStatus();
+  const connectionLabel = checking ? 'Checking connection' : isConnected ? 'Connected' : 'Disconnected';
   const rf = useRentflowStore();
   const {store, ready, toast, setToast} = rf;
 
@@ -69,6 +71,7 @@ function DashboardShell({children}:{children:React.ReactNode}){
   const [username, setUsername] = useState('Admin');
   const [isSuperAdmin, setIsSuperAdmin] = useState(true);
   const [isMainAdmin, setIsMainAdmin] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [allowedModules, setAllowedModules] = useState<string[]>([]);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
@@ -84,6 +87,7 @@ function DashboardShell({children}:{children:React.ReactNode}){
   const refreshPermissions = () => {
     fetchUserPermissions(1).then((res: any) => {
       if (res && res.role) {
+        setPermissions(res.permissions || []);
         setUserRole(res.role);
         setRoleTitle(res.role_title || res.role);
         setUsername(res.username || 'Admin');
@@ -140,6 +144,7 @@ function DashboardShell({children}:{children:React.ReactNode}){
   const isPageAuthorized = isRouteAllowedDynamically(pathname, isSuperAdmin, allowedModules, userRole);
 
   return (
+    <SelectionPermissions.Provider value={permissions}>
     <div className="app-shell">
       {/* Mobile Backdrop overlay */}
       {mobileMenu && (
@@ -423,31 +428,10 @@ function DashboardShell({children}:{children:React.ReactNode}){
               </button>
             )}
 
-            {/* Backend Live Connection Status */}
-            <div
-              title={isConnected ? 'Backend API is connected & live' : 'Running in demo mode (backend offline)'}
-              style={{
-                display:'inline-flex',
-                alignItems:'center',
-                gap:6,
-                padding:'4px 9px',
-                borderRadius:20,
-                fontSize:11.5,
-                fontWeight:700,
-                background:isConnected ? '#ecfdf5' : '#fef3c7',
-                color:isConnected ? '#059669' : '#d97706',
-                border:isConnected ? '1px solid #a7f3d0' : '1px solid #fde68a',
-              }}
-            >
-              <span style={{
-                width:7,
-                height:7,
-                borderRadius:'50%',
-                background:isConnected ? '#10b981' : '#f59e0b',
-                boxShadow:isConnected ? '0 0 6px #10b981' : 'none',
-              }}/>
-              <span className="topbar-badge-text">{isConnected ? 'Backend Live' : 'Demo Mode'}</span>
-            </div>
+            <span role="status" aria-label={connectionLabel} title={connectionLabel}
+              style={{display:'grid',placeItems:'center',width:24,height:32,flexShrink:0}}>
+              <span style={{width:9,height:9,borderRadius:'50%',background:checking?'#f59e0b':isConnected?'#10b981':'#94a3b8',boxShadow:'0 0 0 3px #f1f5f9'}}/>
+            </span>
 
             {/* Notification Bell with Badge */}
             <button
@@ -577,5 +561,6 @@ function DashboardShell({children}:{children:React.ReactNode}){
 
       {toast&&<div className="toast" role="status"><CheckCircle2 size={18}/>{toast}<button onClick={()=>setToast('')} aria-label="Dismiss"><X size={16}/></button></div>}
     </div>
+    </SelectionPermissions.Provider>
   );
 }

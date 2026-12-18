@@ -89,7 +89,7 @@ function VehicleDetail({
   if (loading && !statement) {
     return (
       <div style={{marginTop: 24, padding: 32, textAlign: 'center', background: '#fff', borderRadius: 14, border: '1.5px solid #bdd8de'}}>
-        <div style={{color: '#64748b', fontSize: 14}}>Loading live vehicle statement from database...</div>
+        <div style={{color: '#64748b', fontSize: 14}}>Loading live vehicle statement...</div>
       </div>
     );
   }
@@ -412,7 +412,7 @@ export default function VehicleSearchPage() {
         <div>
           <div className="eyebrow">MODULE 12</div>
           <h1>Vehicle Search & Statement</h1>
-          <p>Search vehicles by registration, model, owner, or driver — and view real-time financial statements directly from Neon DB.</p>
+          <p>Search vehicles by registration, model, owner, or driver — and view real-time financial statements.</p>
         </div>
         <div className="intro-actions">
           <button className="period-chip" onClick={handleExportAll}>

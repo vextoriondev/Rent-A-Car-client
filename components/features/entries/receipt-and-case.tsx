@@ -1,10 +1,11 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useEffect,useMemo,useState} from 'react';
 import {apiRequest} from '@/lib/api';
 import {useRentflowStore} from '@/lib/store-context';
 import {ACCEPT,fileProblem} from '@/components/features/documents/document-list';
 import {Input} from '@/components/ui/input';
-import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Select} from '@/components/ui/select';
 import {t} from '@/lib/copy';
 
 type Case={id:number;vehicle_id:number;issue:string;status:string};
@@ -37,8 +38,7 @@ export function ReceiptAndCase({agreementId,file,onFile,caseId,onCase}:{agreemen
   {problem&&<p role="alert" className="form-error">{problem}</p>}
   {file&&<div className="receipt-pick">{preview&&/* eslint-disable-next-line @next/next/no-img-element */<img src={preview} alt={t('entry.previewAlt',{name: file.name})}/>}<span>{file.name}</span><button type="button" className="remove-receipt" onClick={()=>onFile(null)}>{t('entries.receiptAndCase.remove')}</button></div>}
   {options.length>0&&<label>{t('entry.repairJob')}
-   <Select value={caseId||NONE} onValueChange={v=>onCase(v===NONE?'':v)}><SelectTrigger aria-label={t('entries.receiptAndCase.maintenanceCase')}><SelectValue/></SelectTrigger>
-    <SelectContent><SelectItem value={NONE}>{t('entries.receiptAndCase.notLinked')}</SelectItem>{options.map(c=><SelectItem key={c.id} value={String(c.id)}>#{c.id} · {c.issue}</SelectItem>)}</SelectContent></Select>
+   <SmartSelect value={caseId||NONE} onChange={v=>onCase(v===NONE?'':v)} aria-label={t('entries.receiptAndCase.maintenanceCase')}><option value={NONE}>{t('entries.receiptAndCase.notLinked')}</option>{options.map(c=><option key={c.id} value={String(c.id)}>#{c.id} · {c.issue}</option>)}</SmartSelect>
   </label>}
  </>;
 }

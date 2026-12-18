@@ -1,4 +1,5 @@
 "use client";
+import {SmartSelect} from '@/components/shared/smart-select';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Plus, Trash2, Printer} from 'lucide-react';
 import {Card} from '@/components/ui/card';
@@ -139,8 +140,8 @@ function AgreementDialog({existing, defaultType, onClose, onDone}: {existing?: a
           <option value="client" disabled={!!existing && existing.type !== 'client'}>Client Agreement</option><option value="owner" disabled={!!existing && existing.type !== 'owner'}>Owner Agreement</option>
         </NativeSelect>
       </Field>
-      <Field label={type === 'client' ? 'Client *' : 'Owner *'}><NativeSelect value={party} onChange={v => { setParty(v); setVehicle(''); }}><option value="">Select…</option>{parties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></Field>
-      <Field label="Vehicle (optional)"><NativeSelect value={vehicle} onChange={setVehicle}><option value="">— none —</option>{vehicleOptions.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</NativeSelect></Field>
+      <Field label={type === 'client' ? 'Client *' : 'Owner *'}><SmartSelect entity={type==='client'?'client':'owner'} onCreated={row=>(type==='client'?setClients:setOwners)(list=>[...list,row])} value={party} onChange={v => { setParty(v); setVehicle(''); }}><option value="">Select…</option>{parties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</SmartSelect></Field>
+      <Field label="Vehicle (optional)"><SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} ownerId={type==='owner'?party:undefined} value={vehicle} onChange={setVehicle}><option value="">— none —</option>{vehicleOptions.map(v => <option key={v.id} value={v.id}>{v.registration}</option>)}</SmartSelect></Field>
       <Field label="Agreement title *"><Input value={title} onChange={e => setTitle(e.target.value)} /></Field>
       <div className="form-grid">
         <Field label="Start date *"><Input type="date" value={start} onChange={e => setStart(e.target.value)} /></Field>

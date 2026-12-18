@@ -149,7 +149,7 @@ export default function NotificationsPage(){
           </div>
           <div>
             <h1 style={{fontSize:22,fontWeight:800,color:'#0f172a',margin:0,lineHeight:1.2}}>System Notifications & Expiry Alerts</h1>
-            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Real-time alerts for document expiry, driver license validity, and due payment reminders from Neon DB</p>
+            <p style={{fontSize:12.5,color:'#64748b',margin:'2px 0 0'}}>Real-time alerts for document expiry, driver license validity, and due payment reminders</p>
           </div>
         </div>
 
