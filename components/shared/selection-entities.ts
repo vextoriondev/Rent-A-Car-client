@@ -5,7 +5,7 @@ export const modules = {driver:'drivers', owner:'owners', client:'clients', gara
 export type Entity = keyof typeof modules;
 export type Created = {
   entity: Entity; id: string; name: string; registration: string; ownerId: string;
-  phone: string; model: string; status: string;
+  phone: string; model: string; status: string; clientType?: string;
 };
 export const normalize = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const compact = (s: string) => normalize(s).replace(/[\s-]/g,'');
@@ -41,5 +41,5 @@ export async function saveEntity(entity: Entity, form: FormData): Promise<Create
   const result = await create[entity](1, data);
   if (!result?.success || !/^[1-9]\d*$/.test(String(result.id))) throw new Error('Could not confirm the new record. Refresh the list before retrying.');
   return {entity, id:String(result.id), name:result.name || name, registration:result.registration || registration,
-    ownerId, phone, model, status:entity === 'vehicle' ? 'Available' : 'Active'};
+    clientType:field('client_type'), ownerId, phone, model, status:entity === 'vehicle' ? 'Available' : 'Active'};
 }

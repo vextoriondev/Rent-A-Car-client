@@ -176,10 +176,10 @@ export async function liveSnapshot(month = currentMonthRange().from, range?: { f
     } catch {}
   }
   const org: any = preferredOrg<any>(me.organizations?.filter((x: { role: string }) =>
-    ['admin', 'accountant', 'operations', 'viewer', 'mechanic'].includes(x.role)
+    ['admin', 'accountant', 'operations', 'viewer', 'mechanic','driver'].includes(x.role)
   ));
   if (!org) throw new Error(t('api.noRole'));
-  if (org.role === 'mechanic') {
+  if (org.role === 'mechanic' || org.role === 'driver') {
     return {
       agreements: [],
       entries: [],
@@ -646,7 +646,7 @@ export async function fetchDriverAttendance(orgId: number = 1, year?: number, mo
   return apiRequest(url);
 }
 
-export async function recordDriverAttendance(orgId: number = 1, payload: { driver_id: number; date: string; status: string; duty_id?: number; notes?: string }) {
+export async function recordDriverAttendance(orgId: number = 1, payload: { driver_id: number; date: string; status: string; duty_id?: number; started_at?:string|null; ended_at?:string|null; notes?: string }) {
   return apiRequest(`/orgs/${orgId}/driver-attendance`, {
     method: 'POST',
     body: JSON.stringify(payload)

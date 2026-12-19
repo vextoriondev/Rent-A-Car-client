@@ -7,8 +7,8 @@ import {fetchOwners} from '@/lib/api';
 import {SmartSelect} from './smart-select';
 import {saveEntity, type Created, type Entity} from './selection-entities';
 
-export function QuickAdd({entity, initial, ownerId, close, saved}: {
-  entity: Entity; initial:string; ownerId?:string; close:()=>void; saved:(row:Created)=>void;
+export function QuickAdd({entity, initial, clientType, ownerId, close, saved}: {
+  entity: Entity; initial:string; clientType?:string; ownerId?:string; close:()=>void; saved:(row:Created)=>void;
 }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -59,7 +59,7 @@ export function QuickAdd({entity, initial, ownerId, close, saved}: {
         </> : <>
           <label>Name<input name="name" required defaultValue={initial}/></label>
           <label>Phone<input name="phone" required type="tel"/></label>
-          {entity === 'client' && <label>Client type<select name="client_type"><option>Individual</option><option>Company</option><option>Government</option></select></label>}
+          {entity === 'client' && <label>Client type<select name="client_type" defaultValue={clientType}><option>Individual</option><option>Company</option><option>Government</option></select></label>}
           {(entity === 'client' || entity === 'garage') && <label>Contact person<input name="contact_person" required={entity === 'client'}/></label>}
           {entity === 'garage' && <label>Garage type<select name="garage_type">{['General','AC Specialist','Body Works','Engine','Electrical'].map(t=><option key={t}>{t}</option>)}</select></label>}
           {entity === 'driver' && <>

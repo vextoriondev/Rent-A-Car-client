@@ -516,7 +516,7 @@ body{background:#f0f4f9!important}
 .topbar-title h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar-right{flex:0 1 auto;min-width:0}
 @media (max-width:560px){
-  .topbar-right{gap:6px!important}
+  .topbar-right{gap:6px!important;flex-shrink:0}
   .topbar-right kbd{display:none}
   .topbar-right > div:has(.topbar-badge-text){display:none!important}
   .topbar-right > button{flex:0 0 auto}

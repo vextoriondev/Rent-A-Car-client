@@ -1,5 +1,6 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {Kilometers} from '@/components/shared/kilometers';
 import {useState, useEffect, useMemo} from 'react';
 import {
   BarChart3,
@@ -254,6 +255,7 @@ export default function ReportsPage() {
           </Button>
         </div>
       </div>
+      <Kilometers/>
 
       {/* Metric Highlights */}
       <div className="kpi-grid-5" style={{marginBottom:16}}>

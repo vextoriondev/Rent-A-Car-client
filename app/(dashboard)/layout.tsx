@@ -1,5 +1,6 @@
 "use client";
 import {Fragment,Suspense,useEffect,useRef,useState} from 'react';
+import {Kilometers} from '@/components/shared/kilometers';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {
@@ -104,8 +105,8 @@ function DashboardShell({children}:{children:React.ReactNode}){
   };
 
   useEffect(() => {
-    refreshPermissions();
-  }, []);
+    if(ready && store.backend?.role!=='driver') refreshPermissions();
+  }, [ready,store.backend?.role]);
 
   // Keyboard shortcut Ctrl+K / Cmd+K
   useEffect(() => {
@@ -138,6 +139,11 @@ function DashboardShell({children}:{children:React.ReactNode}){
     }).catch(() => {});
   }, [searchQuery]);
 
+  if(ready && store.backend?.role==='driver')return <main className="content mx-auto min-h-screen max-w-6xl">
+    <div className="flex items-center justify-between gap-3"><h1 className="text-xl font-bold text-blue-700">{store.backend.orgName}</h1>
+    <button className="text-button" onClick={rf.signOut}>Sign out</button></div>
+    <Kilometers expanded/>
+  </main>;
   if (!ready) return <div className="app-shell"><div className="main-shell"><main className="content"><LoadingState/></main></div></div>;
 
   const currentModule = getModuleForRoute(pathname);

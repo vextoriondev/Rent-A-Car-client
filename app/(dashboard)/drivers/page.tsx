@@ -1,5 +1,7 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {Kilometers} from '@/components/shared/kilometers';
+import {TripTimes,todayDhaka,displayTime} from '@/components/shared/trip-fields';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
@@ -98,14 +100,14 @@ export default function DriversPage(){
 
   // ─── Module 04: Attendance State ──────────────────────────────────────────
   const [mainTab, setMainTab] = useState<'directory' | 'attendance' | 'replacements'>('directory');
-  const [attYear, setAttYear] = useState<number>(new Date().getFullYear());
-  const [attMonth, setAttMonth] = useState<number>(new Date().getMonth() + 1);
+  const [attYear, setAttYear] = useState<number>(()=>Number(todayDhaka().slice(0,4)));
+  const [attMonth, setAttMonth] = useState<number>(()=>Number(todayDhaka().slice(5,7)));
   const [attendanceData, setAttendanceData] = useState<any>(null);
   const [attLoading, setAttLoading] = useState(false);
   const [markAttOpen, setMarkAttOpen] = useState(false);
   const [attForm, setAttForm] = useState({
     driver_id: '',
-    date: new Date().toISOString().slice(0, 10),
+    date:todayDhaka(), start:'', end:'',
     status: 'Present' as 'Present' | 'Absent' | 'On Duty' | 'Leave',
     notes: ''
   });
@@ -135,14 +137,17 @@ export default function DriversPage(){
       await recordDriverAttendance(1, {
         driver_id: Number(attForm.driver_id),
         date: attForm.date,
+        started_at:attForm.start||null, ended_at:attForm.end||null,
         status: attForm.status,
         notes: attForm.notes
       });
       showToast('Attendance recorded successfully');
       setMarkAttOpen(false);
-      loadAttendance();
-    } catch {
-      showToast('Error recording attendance');
+      const [year,month] = attForm.date.split('-').map(Number);
+      if (year===attYear && month===attMonth) loadAttendance();
+      else {setAttYear(year);setAttMonth(month);}
+    } catch(e) {
+      showToast((e as Error).message);
     }
   };
 
@@ -426,7 +431,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
               </div>
             </div>
 
-            <Button onClick={()=>setMarkAttOpen(true)} style={{background:'#1677ff'}}>
+            <Button onClick={()=>{setAttForm({driver_id:'',date:todayDhaka(),start:'',end:'',notes:'',status:'Present'});setMarkAttOpen(true)}} style={{background:'#1677ff'}}>
               <FileCheck2 size={15}/> Mark Attendance
             </Button>
           </div>
@@ -459,9 +464,13 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
                       const letter = r.status === 'Not recorded' ? '–' : r.status === 'Present' ? 'P' : r.status === 'On Duty' ? 'OD' : r.status === 'Absent' ? 'A' : 'L';
                       return (
                         <td key={r.day} style={{padding:'6px 2px',textAlign:'center'}}>
-                          <span style={{display:'inline-block',width:22,height:22,lineHeight:'22px',borderRadius:4,fontSize:10,fontWeight:700,background:bg,color:fg}}>
+                          <button type="button" title={r.status+' '+displayTime(r.startedAt)+' '+displayTime(r.endedAt)} onClick={()=>{
+                            setAttForm({driver_id:String(d.driver_id),date:[attYear,String(attMonth).padStart(2,'0'),String(r.day).padStart(2,'0')].join('-'),
+                              start:r.startedAt?.slice(0,16)||'',end:r.endedAt?.slice(0,16)||'',status:r.status==='Not recorded'?'Present':r.status,notes:r.notes||''});
+                            setMarkAttOpen(true);
+                          }} style={{display:'inline-block',width:22,height:22,lineHeight:'22px',borderRadius:4,fontSize:10,fontWeight:700,background:bg,color:fg}}>
                             {letter}
-                          </span>
+                          </button>
                         </td>
                       );
                     })}
@@ -808,6 +817,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
         </Card>
       </div>
 
+      {activeDriver && <Kilometers key={'km'+activeDriver.id} driverId={String(activeDriver.id)}/>}
       {activeDriver && (
         <AttachmentPanel key={activeDriver.id} entity="driver" id={activeDriver.id} title="Documents & Photos" canMakeMain documentCategories={['nid','license','passport','other']} photoCategories={['other']} />
       )}
@@ -985,7 +995,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
             <div className="form-grid">
               <label>
                 <span className="field-label">Date *</span>
-                <Input type="date" value={attForm.date} onChange={e => setAttForm(f => ({ ...f, date: e.target.value }))}/>
+                <Input type="date" value={attForm.date} onChange={e => setAttForm(f => ({ ...f, date:e.target.value,start:"",end:"" }))}/>
               </label>
 
               <label>
@@ -1002,6 +1012,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
               </label>
             </div>
 
+            <TripTimes start={attForm.start} end={attForm.end} change={(start,end)=>setAttForm(f=>({...f,start,end,date:start.slice(0,10)||f.date}))}/>
             <label>
               <span className="field-label">Notes (Optional)</span>
               <Input placeholder="e.g. Approved leave or assigned outstation trip" value={attForm.notes} onChange={e => setAttForm(f => ({ ...f, notes: e.target.value }))}/>

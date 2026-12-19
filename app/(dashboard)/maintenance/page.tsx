@@ -1,6 +1,7 @@
 "use client";
-import {SmartSelect} from '@/components/shared/smart-select';
-import {useState, useEffect, useMemo} from 'react';
+import {SmartSelect,SelectionPermissions} from '@/components/shared/smart-select';
+import {TripTimes, ReusableText, displayTime, todayDhaka} from '@/components/shared/trip-fields';
+import {useContext,useState, useEffect, useMemo} from 'react';
 import Link from 'next/link';
 import {
   fetchMaintenance,
@@ -52,6 +53,7 @@ const fmt=(n:number)=>'৳ '+(Number(n)||0).toLocaleString('en-US');
 const DONUT_COLORS = ['#1677ff', '#10b981', '#f97316', '#8b5cf6', '#ef4444', '#06b6d4', '#eab308'];
 
 export default function MaintenancePage(){
+  const canEditParts=useContext(SelectionPermissions).includes('maintenance:edit');
   const [maintenanceList, setMaintenanceList] = useState<any[]>([]);
   const [garagesList, setGaragesList] = useState<any[]>([]);
   const [vehiclesList, setVehiclesList] = useState<any[]>([]);
@@ -76,14 +78,9 @@ export default function MaintenancePage(){
   const [addPartOpen, setAddPartOpen] = useState(false);
   const [consumePartOpen, setConsumePartOpen] = useState(false);
   const [targetPart, setTargetPart] = useState<any>(null);
-  const [newPart, setNewPart] = useState({
-    name: '',
-    part_number: '',
-    category: 'Filters',
-    stock_quantity: 10,
-    unit_price: 600,
-    reorder_level: 3
-  });
+  const blankPart = {quantity:0,name:'',part_number:'',unit:'Piece',supplier:'',category:'Filters',stock_quantity:0,unit_price:0,reorder_level:0};
+  const [editingPart,setEditingPart]=useState(false);
+  const [newPart,setNewPart]=useState(blankPart);
   const [consumePayload, setConsumePayload] = useState({
     maintenance_id: '',
     quantity: 1
@@ -102,14 +99,14 @@ export default function MaintenancePage(){
   const [newMnt, setNewMnt] = useState({
     vehicle_reg: '',
     garage_name: '',
-    date: new Date().toISOString().slice(0,10),
+    date:todayDhaka(),startedAt:'',endedAt:'',
     problem_description: '',
     service_type: 'General Service',
     custom_purpose: '',
     parts_details: '',
     labour_cost: 0,
     parts_cost: 0,
-    expected_delivery: new Date().toISOString().slice(0,10),
+    expected_delivery:'',
     status: 'Pending'
   });
 
@@ -180,14 +177,14 @@ export default function MaintenancePage(){
       await createMaintenance(1, {
         vehicle_reg: newMnt.vehicle_reg,
         garage_name: newMnt.garage_name,
-        date: newMnt.date,
+        date:newMnt.date,started_at:newMnt.startedAt||null,ended_at:newMnt.endedAt||null,
         problem_description: newMnt.problem_description,
         service_type: newMnt.service_type,
         custom_purpose: newMnt.service_type === 'Custom' ? newMnt.custom_purpose : '',
         parts_details: newMnt.parts_details,
         labour_cost: Number(newMnt.labour_cost) || 0,
         parts_cost: Number(newMnt.parts_cost) || 0,
-        expected_delivery: newMnt.expected_delivery,
+        expected_delivery:newMnt.expected_delivery||null,
         status: newMnt.status
       });
       loadData();
@@ -204,14 +201,14 @@ export default function MaintenancePage(){
       await updateMaintenance(1, editMnt.id, {
         vehicle_reg: editMnt.vehicleReg,
         garage_name: editMnt.garageName,
-        date: editMnt.date,
+        date:editMnt.date,started_at:editMnt.startedAt||null,ended_at:editMnt.endedAt||null,
         problem_description: editMnt.problemDescription || '',
         service_type: editMnt.serviceType || 'General Service',
         custom_purpose: editMnt.serviceType === 'Custom' ? (editMnt.customPurpose || '') : '',
         parts_details: editMnt.partsDetails || '',
         labour_cost: Number(editMnt.labourCost) || 0,
         parts_cost: Number(editMnt.partsCost) || 0,
-        expected_delivery: editMnt.expectedDelivery || editMnt.date,
+        expected_delivery:editMnt.expectedDelivery||null,
         actual_delivery: editMnt.actualDelivery || null,
         status: editMnt.status
       });
@@ -302,19 +299,23 @@ export default function MaintenancePage(){
       showToast('Please provide spare part name');
       return;
     }
+    if(!editingPart && partsList.some(p=>p.part_number.toLowerCase()===newPart.part_number.trim().toLowerCase())){
+      showToast('This part code exists. Use Edit on the existing row.');return;
+    }
     try {
       await createSparePart(1, {
         name: newPart.name,
         part_code: newPart.part_number.trim() || `PRT-${Date.now().toString(36).toUpperCase()}`,
-        category: newPart.category,
+        category:newPart.category, supplier:newPart.supplier, unit:newPart.unit,
         quantity: Number(newPart.stock_quantity) || 0,
+        expected_quantity:editingPart?newPart.quantity:null,
         cost_per_unit: Number(newPart.unit_price) || 0,
         low_stock_threshold: Number(newPart.reorder_level) || 0
       });
       loadData();
       setAddPartOpen(false);
-      setNewPart({ name: '', part_number: '', category: 'Filters', stock_quantity: 10, unit_price: 600, reorder_level: 3 });
-      showToast(`Spare part added to inventory`);
+      setNewPart(blankPart);
+      showToast('Inventory saved');
     } catch (e: any) {
       showToast(e?.message || 'Error creating spare part');
     }
@@ -376,7 +377,7 @@ export default function MaintenancePage(){
           )}
           {activeTab === 'spare_parts' && (
             <button
-              onClick={() => setAddPartOpen(true)}
+              onClick={() => {setEditingPart(false);setNewPart(blankPart);setAddPartOpen(true)}}
               className="btn-primary-blue"
               style={{height:40,borderRadius:8,padding:'0 20px',fontSize:13,fontWeight:700,display:'flex',alignItems:'center',gap:6}}
             >
@@ -507,7 +508,7 @@ export default function MaintenancePage(){
                       <td style={{padding:'0 8px',fontWeight:700,color:'#0f172a'}}>{r.vehicleReg}</td>
                       <td style={{padding:'0 8px',color:'#475569'}}>{r.purpose || r.serviceType}</td>
                       <td style={{padding:'0 8px',color:'#64748b'}}>{r.garageName}</td>
-                      <td style={{padding:'0 8px',color:'#64748b'}}>{r.date}</td>
+                      <td style={{padding:'0 8px',color:'#64748b'}}>{displayTime(r.startedAt)||r.date} {r.endedAt && ' – '+displayTime(r.endedAt)}</td>
                       <td style={{padding:'0 8px',fontWeight:700,color:'#0f172a'}}>{fmt(r.totalCost)}</td>
                       <td style={{padding:'0 8px'}}>
                         <span style={{
@@ -734,7 +735,7 @@ export default function MaintenancePage(){
               <h3 style={{fontSize:14,fontWeight:750,color:'#0f172a',margin:0,display:'flex',alignItems:'center',gap:6}}>
                 <Package size={16} color="#1677ff"/> Spare Parts Catalog & Inventory Levels
               </h3>
-              <Button size="sm" onClick={() => setAddPartOpen(true)}>+ Add Spare Part</Button>
+              <Button size="sm" onClick={() => {setEditingPart(false);setNewPart(blankPart);setAddPartOpen(true)}}>+ Add Spare Part</Button>
             </div>
 
             <div style={{overflowX:'auto'}}>
@@ -765,7 +766,7 @@ export default function MaintenancePage(){
                           <td style={{padding:'0 12px',color:'#64748b',fontFamily:'monospace'}}>{p.part_number || 'N/A'}</td>
                           <td style={{padding:'0 12px'}}>
                             <span style={{background:'#eff6ff',color:'#1677ff',padding:'2px 8px',borderRadius:6,fontSize:11,fontWeight:600}}>
-                              {p.category}
+                              {p.category} {p.supplier}
                             </span>
                           </td>
                           <td style={{padding:'0 12px',fontWeight:750,fontSize:13,color: isLow ? '#ef4444' : '#0f172a'}}>
@@ -787,6 +788,7 @@ export default function MaintenancePage(){
                             )}
                           </td>
                           <td style={{padding:'0 12px',textAlign:'center'}}>
+                            {canEditParts && <Button size="sm" variant="outline" onClick={()=>{setEditingPart(true);setNewPart({...p});setAddPartOpen(true)}}>Edit</Button>}
                             <Button
                               size="sm"
                               variant="outline"
@@ -956,14 +958,13 @@ export default function MaintenancePage(){
               {newMnt.service_type === 'Custom' && (
                 <label>
                   <span className="field-label">Custom Purpose *</span>
-                  <Input maxLength={120} placeholder="e.g. Wiper motor replacement" value={newMnt.custom_purpose} onChange={e => setNewMnt(m => ({ ...m, custom_purpose: e.target.value }))}/>
+                  <ReusableText placeholder="Custom purpose" values={maintenanceList.map(m=>m.customPurpose)} value={newMnt.custom_purpose} onChange={custom_purpose=>setNewMnt(m=>({...m,custom_purpose}))}/>
                 </label>
               )}
 
-              <label>
-                <span className="field-label">Service Date</span>
-                <Input type="date" value={newMnt.date} onChange={e => setNewMnt(m => ({ ...m, date: e.target.value }))}/>
-              </label>
+              <TripTimes start={newMnt.startedAt} end={newMnt.endedAt} change={(startedAt,endedAt)=>setNewMnt(m=>({...m,startedAt,endedAt,date:startedAt.slice(0,10)||todayDhaka()}))}/>
+              {!newMnt.startedAt && <label>Service date<Input type="date" value={newMnt.date} onChange={e=>setNewMnt(m=>({...m,date:e.target.value}))}/></label>}
+              <label>Expected delivery<Input type="date" value={newMnt.expected_delivery} onChange={e=>setNewMnt(m=>({...m,expected_delivery:e.target.value}))}/></label>
 
               <label>
                 <span className="field-label">Labour Cost (৳)</span>
@@ -983,7 +984,7 @@ export default function MaintenancePage(){
 
             <label>
               <span className="field-label">Parts Replaced / Details</span>
-              <Input placeholder="Engine oil (4L 20W-50), oil filter, etc." value={newMnt.parts_details} onChange={e => setNewMnt(m => ({ ...m, parts_details: e.target.value }))}/>
+              <ReusableText placeholder="Parts or supplies" values={[...partsList.map(p=>p.name),...maintenanceList.map(m=>m.partsDetails)]} value={newMnt.parts_details} onChange={parts_details=>setNewMnt(m=>({...m,parts_details}))}/>
             </label>
           </div>
 
@@ -1004,6 +1005,8 @@ export default function MaintenancePage(){
 
           {editMnt && (
             <div className="entry-form">
+              <TripTimes start={editMnt.startedAt?.slice(0,16)||''} end={editMnt.endedAt?.slice(0,16)||''} change={(startedAt,endedAt)=>setEditMnt({...editMnt,startedAt,endedAt,date:startedAt.slice(0,10)||editMnt.date})}/>
+              {!editMnt.startedAt && <label>Service date<Input type="date" value={editMnt.date} onChange={e=>setEditMnt({...editMnt,date:e.target.value})}/></label>}
               <div className="form-grid">
                 <label>
                   <span className="field-label">Labour Cost (৳)</span>
@@ -1047,14 +1050,14 @@ export default function MaintenancePage(){
                 {editMnt.serviceType === 'Custom' && (
                   <label>
                     <span className="field-label">Custom Purpose *</span>
-                    <Input maxLength={120} value={editMnt.customPurpose || ''} onChange={e => setEditMnt((m: any) => ({ ...m, customPurpose: e.target.value }))}/>
+                    <ReusableText placeholder="Custom purpose" values={maintenanceList.map(m=>m.customPurpose)} value={editMnt.customPurpose||''} onChange={customPurpose=>setEditMnt({...editMnt,customPurpose})}/>
                   </label>
                 )}
               </div>
 
               <label>
                 <span className="field-label">Work Details / Parts Used</span>
-                <Input value={editMnt.partsDetails || ''} onChange={e => setEditMnt((m: any) => ({ ...m, partsDetails: e.target.value }))}/>
+                <ReusableText placeholder="Parts or supplies" values={[...partsList.map(p=>p.name),...maintenanceList.map(m=>m.partsDetails)]} value={editMnt.partsDetails||''} onChange={partsDetails=>setEditMnt({...editMnt,partsDetails})}/>
               </label>
             </div>
           )}
@@ -1171,7 +1174,7 @@ export default function MaintenancePage(){
       <Dialog open={addPartOpen} onOpenChange={setAddPartOpen}>
         <DialogContent style={{maxWidth:500}}>
           <DialogHeader>
-            <DialogTitle>Add Spare Part to Inventory</DialogTitle>
+            <DialogTitle>{editingPart?'Edit spare part':'Add Spare Part to Inventory'}</DialogTitle>
             <DialogDescription>Track new replacement parts, lubricants, and workshop supplies.</DialogDescription>
           </DialogHeader>
 
@@ -1184,27 +1187,16 @@ export default function MaintenancePage(){
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
               <label>
                 <span className="field-label">Part Number / SKU</span>
-                <Input placeholder="MOB-20W50-4L" value={newPart.part_number} onChange={e => setNewPart(p => ({ ...p, part_number: e.target.value }))}/>
+                <Input disabled={editingPart} placeholder="MOB-20W50-4L" value={newPart.part_number} onChange={e => setNewPart(p => ({ ...p, part_number: e.target.value }))}/>
               </label>
 
               <label>
                 <span className="field-label">Category</span>
-                <Select value={newPart.category} onValueChange={v => setNewPart(p => ({ ...p, category: v }))}>
-                  <SelectTrigger><SelectValue/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Engine Oil">Engine Oil / Lubricants</SelectItem>
-                    <SelectItem value="Filters">Oil / Air / Fuel Filters</SelectItem>
-                    <SelectItem value="Brakes">Brake Pads / Shoes</SelectItem>
-                    <SelectItem value="Suspension">Suspension & Bushes</SelectItem>
-                    <SelectItem value="Electrical">Bulbs & Fuses</SelectItem>
-                    <SelectItem value="Batteries">Batteries & Terminals</SelectItem>
-                    <SelectItem value="Tyres">Tyres & Tubes</SelectItem>
-                    <SelectItem value="Other">Other Consumables</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ReusableText placeholder="Part category" values={['Engine Oil','Filters','Brakes','Suspension','Electrical','Batteries','Tyres','Other',...partsList.map(p=>p.category)]} value={newPart.category} onChange={category=>setNewPart(p=>({...p,category}))}/>
               </label>
             </div>
-
+            <label>Supplier / vendor<ReusableText placeholder="Supplier" values={partsList.map(p=>p.supplier)} value={newPart.supplier} onChange={supplier=>setNewPart(p=>({...p,supplier}))}/></label>
+            <label>Unit<ReusableText placeholder="Unit" values={['Piece','Set','Litre',...partsList.map(p=>p.unit)]} value={newPart.unit} onChange={unit=>setNewPart(p=>({...p,unit}))}/></label>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
               <label>
                 <span className="field-label">Initial Stock</span>

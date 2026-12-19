@@ -1,7 +1,10 @@
 "use client";
 
-import {SmartSelect} from '@/components/shared/smart-select';
-import {useState, useMemo, useEffect} from 'react';
+import {ReusableText, TripTimes, displayTime, duration, todayDhaka} from '@/components/shared/trip-fields';
+import {Kilometers} from '@/components/shared/kilometers';
+import {apiRequest, fetchOwners} from '@/lib/api';
+import {SelectionPermissions, SmartSelect} from '@/components/shared/smart-select';
+import {useContext, useState, useMemo, useEffect} from 'react';
 import {
   CalendarDays, Plus, Play, CheckCircle, XCircle, Edit2, Printer,
   Filter, Car, Users, TrendingUp, AlertCircle, Clock, CheckCheck,
@@ -9,7 +12,7 @@ import {
 } from 'lucide-react';
 import {fetchDuties, createDuty, updateDuty, updateDutyStatus, fetchClients, fetchVehicles, fetchDrivers, dispatchTripSheet, fetchDutyDispatches} from '@/lib/api';
 import {
-  Duty, DutyStatus, DutyType,
+  Duty as BaseDuty, DutyStatus, DutyType,
 } from '@/lib/tasin-data';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -26,7 +29,11 @@ import {SectionHeading} from '@/components/shared/section-heading';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const formatMoney = (n: number) => '৳' + n.toLocaleString('en-US');
 
-const TODAY = new Date().toLocaleDateString('en-CA');      // today (YYYY-MM-DD, the browser's local date); was a fixed demo date
+const TODAY = todayDhaka();
+type Duty = BaseDuty & {rawId?:number; customerType:string; customerAddress:string; driverPhone:string; ownerId:string; ownerName:string; ownerPhone:string; startedAt:string; endedAt:string; invoiceNumber:string; invoicedAt:string};
+const startOf = (d:Duty) => d.startedAt?.slice(0,16) || (d.startTime ? d.date+'T'+d.startTime : '');
+const endOf = (d:Duty) => d.endedAt?.slice(0,16) || '';
+const when = (d:Duty) => displayTime(startOf(d))+' → '+(displayTime(endOf(d)) || d.endTime || 'Open')+' '+duration(startOf(d),endOf(d));
 
 const STATUS_BADGE: Record<DutyStatus, string> = {
   Running:   'badge badge-blue',
@@ -41,6 +48,9 @@ const ALL_STATUSES: DutyStatus[] = ['Scheduled', 'Running', 'Completed', 'Cancel
 // ─── Empty form state ─────────────────────────────────────────────────────────
 type FormData = {
   date: string;
+  customerType:string; clientName:string; customerAddress:string;
+  vehicleMode:string; vehicleReg:string; driverMode:string; driverName:string; driverPhone:string;
+  ownerId:string; ownerName:string; ownerPhone:string;
   clientId: string;
   vehicleId: string;
   driverId: string;
@@ -61,6 +71,8 @@ type FormData = {
 
 const emptyForm = (): FormData => ({
   date: TODAY,
+  customerType:'Company', clientName:'', customerAddress:'', vehicleMode:'Existing Vehicle', vehicleReg:'',
+  driverMode:'Existing Driver', driverName:'', driverPhone:'', ownerId:'', ownerName:'', ownerPhone:'',
   clientId: '',
   vehicleId: '',
   driverId: '',
@@ -105,7 +117,12 @@ function sortDuties(arr: Duty[], key: SortKey, dir: SortDir): Duty[] {
 
 // ─── Page Component ───────────────────────────────────────────────────────────
 export default function DutiesPage() {
+  const permissions = useContext(SelectionPermissions);
+  const canInvoice = permissions.includes('clients:create') && permissions.includes('duties:create');
   const [duties, setDuties] = useState<Duty[]>([]);
+  const [owners,setOwners] = useState<any[]>([]);
+  const [until,setUntil] = useState('');
+  const [kmDuty,setKmDuty] = useState<Duty|null>(null);
   const [clients, setClients] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [drivers, setDrivers] = useState<any[]>([]);
@@ -115,6 +132,7 @@ export default function DutiesPage() {
       .then((data: any) => {
         if (Array.isArray(data)) {
           const mapped: (Duty & { rawId?: number })[] = data.map((d: any) => ({
+            ...d,
             id: d.dutyId || `DTY-${String(d.id).padStart(3, '0')}`,
             rawId: d.id,
             date: d.date,
@@ -145,9 +163,10 @@ export default function DutiesPage() {
       })
       .catch(() => {});
 
+    fetchOwners(1).then(data=>{if(Array.isArray(data))setOwners(data)}).catch(()=>setOwners([]));
     fetchClients(1).then((data: any) => {
       if (Array.isArray(data)) {
-        setClients(data.map((c: any) => ({ id: String(c.id), name: c.name, phone: c.mobile || c.phone })));
+        setClients(data.map((c: any) => ({ ...c, id: String(c.id), name: c.name, phone: c.mobile || c.phone })));
       }
     }).catch(() => {});
 
@@ -221,7 +240,7 @@ export default function DutiesPage() {
 
   // ─── Stats ──────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
-    const today = duties.filter(d => d.date === TODAY);
+    const today = duties.filter(d => d.date<=TODAY && (d.endedAt?.slice(0,10)||d.date)>=TODAY);
     const running   = today.filter(d => d.status === 'Running').length;
     const completed = today.filter(d => d.status === 'Completed').length;
     const cancelled = today.filter(d => d.status === 'Cancelled').length;
@@ -238,6 +257,7 @@ export default function DutiesPage() {
     if (q.trim()) {
       const lq = q.toLowerCase();
       arr = arr.filter(d =>
+        [d.customerContact,d.customerAddress,d.driverPhone,d.ownerName,d.ownerPhone,d.description,d.invoiceNumber].some(v=>v?.toLowerCase().includes(lq)) ||
         d.clientName.toLowerCase().includes(lq) ||
         d.vehicleReg.toLowerCase().includes(lq) ||
         d.driverName.toLowerCase().includes(lq) ||
@@ -248,9 +268,10 @@ export default function DutiesPage() {
     }
     if (filterStatus !== 'all') arr = arr.filter(d => d.status === filterStatus);
     if (filterType   !== 'all') arr = arr.filter(d => d.dutyType === filterType);
-    if (filterDate)             arr = arr.filter(d => d.date === filterDate);
+    if (filterDate) arr=arr.filter(d=>(d.endedAt?.slice(0,10)||d.date)>=filterDate);
+    if (until) arr=arr.filter(d=>d.date<=until);
     return sortDuties(arr, sortKey, sortDir);
-  }, [duties, q, filterStatus, filterType, filterDate, sortKey, sortDir]);
+  }, [duties, q, filterStatus, filterType, filterDate, until, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -271,9 +292,10 @@ export default function DutiesPage() {
   const validateForm = (f: FormData): FormErrors => {
     const e: FormErrors = {};
     if (!f.date)             e.date = 'Date is required';
-    if (!f.clientId)         e.clientId = 'Client is required';
-    if (!f.vehicleId)        e.vehicleId = 'Vehicle is required';
-    if (!f.driverId)         e.driverId = 'Driver is required';
+    if (!(f.customerType==='Walk-in'?f.clientName.trim():f.clientId)) e.clientId='Choose or enter a customer';
+    if (!(f.vehicleMode==='External Vehicle'?f.vehicleReg.trim():f.vehicleId)) e.vehicleId='Enter a vehicle';
+    if (!(f.driverMode==='External Driver'?f.driverName.trim():f.driverId)) e.driverId='Enter a driver';
+    if (f.endTime && f.endTime<f.startTime) e.endTime='End cannot precede start';
     if (!f.pickupLocation.trim()) e.pickupLocation = 'Pickup location is required';
     if (!f.destination.trim())    e.destination = 'Destination is required';
     if (!f.startTime)        e.startTime = 'Start time is required';
@@ -290,14 +312,14 @@ export default function DutiesPage() {
     const vehicle = vehicles.find(v => v.id === f.vehicleId);
     const driver  = drivers.find(d => d.id === f.driverId);
     return {
-      date: f.date,
-      client_id: f.clientId, client_name: client?.name || '',
-      vehicle_id: f.vehicleId, vehicle_reg: vehicle?.registration || vehicle?.regNo || '',
-      driver_id: f.driverId, driver_name: driver?.name || '',
+      date: f.startTime.slice(0,10),
+      client_id:f.clientId, client_name:client?.name || f.clientName, customer_address:f.customerAddress,
+      vehicle_id:f.vehicleId, vehicle_reg:vehicle?.registration || f.vehicleReg,
+      driver_id:f.driverId, driver_name:driver?.name || f.driverName, driver_phone:f.driverPhone,
+      owner_id:f.ownerId, owner_name:f.ownerName, owner_phone:f.ownerPhone,
       pickup_location: f.pickupLocation,
       destination: f.destination,
-      start_time: f.startTime,
-      end_time: f.endTime || '',
+      started_at:f.startTime, ended_at:f.endTime || null,
       duty_type: f.dutyType,
       customer_contact: f.customerContact,
       description: f.description || '',
@@ -336,13 +358,16 @@ export default function DutiesPage() {
     setEditTarget(duty);
     setEditForm({
       date: duty.date,
+      clientName:duty.clientName, customerType:duty.clientId?(duty.customerType==='Individual'?'Individual':'Company'):'Walk-in',
+      customerAddress:duty.customerAddress, vehicleMode:duty.vehicleId?'Existing Vehicle':'External Vehicle',
+      vehicleReg:duty.vehicleReg, driverMode:duty.driverId?'Existing Driver':'External Driver',
+      driverName:duty.driverName,driverPhone:duty.driverPhone,ownerId:duty.ownerId,ownerName:duty.ownerName,ownerPhone:duty.ownerPhone,
       clientId: duty.clientId,
       vehicleId: duty.vehicleId,
       driverId: duty.driverId,
       pickupLocation: duty.pickupLocation,
       destination: duty.destination,
-      startTime: duty.startTime,
-      endTime: duty.endTime ?? '',
+      startTime: startOf(duty), endTime:endOf(duty),
       dutyType: duty.dutyType,
       customerContact: duty.customerContact,
       description: duty.description ?? '',
@@ -391,7 +416,9 @@ export default function DutiesPage() {
   };
 
   // ─── Print handler ────────────────────────────────────────────────────────────
-  const handlePrint = (duty: Duty) => {
+  const handlePrint = (record:Duty, invoice=false) => {
+    const escape = (s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const duty = Object.fromEntries(Object.entries(record).map(([k,v])=>[k,typeof v==='string'?escape(v):v])) as Duty;
     const w = window.open('', '_blank', 'width=700,height=800');
     if (!w) return;
     w.document.write(`
@@ -402,14 +429,17 @@ export default function DutiesPage() {
       th,td{border:1px solid #ccc;padding:8px 10px;font-size:12px}
       th{background:#f0f4f4;text-align:left}.total{font-weight:700}</style></head>
       <body>
-      <h2>TASIN ENTERPRISE – Duty Slip</h2>
+      <h2>TASIN ENTERPRISE – ${invoice?'Invoice '+duty.invoiceNumber:'Duty Slip'}</h2>
+      ${invoice?'<p>Issued '+displayTime(duty.invoicedAt)+'</p>':''}
+      <p>${duty.customerType} · ${duty.customerAddress}</p>
+      <p>Owner: ${duty.ownerName} ${duty.ownerPhone} · Driver phone: ${duty.driverPhone}</p>
       <p><b>Duty ID:</b> ${duty.id} &nbsp;|&nbsp; <b>Date:</b> ${duty.date} &nbsp;|&nbsp; <b>Type:</b> ${duty.dutyType}</p>
       <p><b>Status:</b> ${duty.status}</p>
       <table>
         <tr><th>Client</th><td>${duty.clientName}</td><th>Contact</th><td>${duty.customerContact}</td></tr>
         <tr><th>Vehicle</th><td>${duty.vehicleReg}</td><th>Driver</th><td>${duty.driverName}</td></tr>
         <tr><th>Pickup</th><td>${duty.pickupLocation}</td><th>Destination</th><td>${duty.destination}</td></tr>
-        <tr><th>Start Time</th><td>${duty.startTime}</td><th>End Time</th><td>${duty.endTime ?? '—'}</td></tr>
+        <tr><th>Schedule (Dhaka)</th><td colspan="3">${when(duty)}</td></tr>
         ${duty.description ? `<tr><th>Note</th><td colspan="3">${duty.description}</td></tr>` : ''}
       </table>
       <table style="margin-top:12px">
@@ -434,7 +464,7 @@ export default function DutiesPage() {
     setDispatchChannel('whatsapp');
     setDispatchHistory([]);
     if (duty.rawId) fetchDutyDispatches(1, duty.rawId).then((rows: any) => setDispatchHistory(Array.isArray(rows) ? rows : [])).catch(() => {});
-    setDispatchNotes(`Duty Assignment ${duty.id}: Route ${duty.pickupLocation} -> ${duty.destination}. Vehicle: ${duty.vehicleReg}. Driver: ${duty.driverName}. Date: ${duty.date}.`);
+    setDispatchNotes(`Duty ${duty.id} · ${when(duty)} Dhaka. ${duty.clientName} (${duty.customerContact}), ${duty.pickupLocation} → ${duty.destination}. Vehicle: ${duty.vehicleReg}. Driver: ${duty.driverName}. Owner: ${duty.ownerName}`);
   };
 
   const handleSendDispatch = async () => {
@@ -470,11 +500,8 @@ export default function DutiesPage() {
       <div className="entry-form" style={{maxHeight:'65vh', overflowY:'auto', paddingRight:4}}>
         {/* Row 1 */}
         <div className="form-grid">
-          <label>
-            Duty Date *
-            <Input type="date" value={f.date} onChange={e=>fld('date',e.target.value)}/>
-            {errs.date && <span className="field-error">{errs.date}</span>}
-          </label>
+          <TripTimes start={f.startTime} end={f.endTime} change={(startTime,endTime)=>setF({startTime,endTime,date:startTime.slice(0,10)})}/>
+          {(errs.startTime||errs.endTime)&&<span className="field-error">{errs.startTime||errs.endTime}</span>}
           <label>
             Duty Type *
             <Select value={f.dutyType} onValueChange={v=>fld('dutyType',v)}>
@@ -486,70 +513,77 @@ export default function DutiesPage() {
             {errs.dutyType && <span className="field-error">{errs.dutyType}</span>}
           </label>
         </div>
-        {/* Client */}
-        <label>
-          Client / Company *
-          <SmartSelect entity="client" onCreated={row=>setClients(list=>[...list,row])} value={f.clientId} onChange={v=>fld('clientId',v)} placeholder="Select client">
-              {clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-            </SmartSelect>
-          {errs.clientId && <span className="field-error">{errs.clientId}</span>}
-        </label>
-        {/* Vehicle + Driver */}
         <div className="form-grid">
-          <label>
-            Vehicle *
-            <SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={f.vehicleId} onChange={v=>fld('vehicleId',v)} placeholder="Select vehicle">
-                {vehicles.filter(v=>v.status!=='Inactive').map(v=>(
-                  <option key={v.id} value={v.id}>
-                    {v.registration} ({v.status})
-                  </option>
-                ))}
-              </SmartSelect>
+          <label>Customer type
+            <select className="smart-trigger" value={f.customerType} onChange={e=>setF({customerType:e.target.value,clientId:'',clientName:'',customerContact:'',customerAddress:''})}>
+              <option value="Individual">Existing Client</option><option value="Company">Existing Company</option>
+              <option value="Walk-in">Custom / Walk-in Customer</option>
+            </select>
+          </label>
+          <label>{f.customerType==='Walk-in'?'Customer name':'Client / Company'} *
+            {f.customerType==='Walk-in'
+            ? <Input value={f.clientName} onChange={e=>fld('clientName',e.target.value)}/>
+            : <SmartSelect entity="client" clientType={f.customerType} value={f.clientId} placeholder="Select client"
+              onCreated={row=>{
+                setClients(list=>[...list,row]);
+                setF({customerType:row.clientType==='Individual'?'Individual':'Company',customerContact:row.phone,customerAddress:''});
+              }}
+              onChange={v=>{
+                const c=clients.find(o=>o.id===v);
+                setF(c?{clientId:v,customerContact:c.phone||'',customerAddress:c.address||''}:{clientId:v});
+              }}>
+              {clients.filter(c=>c.id===f.clientId || (c.clientType==='Individual')===(f.customerType==='Individual')).map(c=><option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+            </SmartSelect>}
+            {errs.clientId && <span className="field-error">{errs.clientId}</span>}
+          </label>
+          <label>Customer address<Input maxLength={300} value={f.customerAddress} onChange={e=>fld('customerAddress',e.target.value)}/></label>
+          <label>Customer contact *
+            <Input type="tel" maxLength={40} value={f.customerContact} onChange={e=>fld('customerContact',e.target.value)}/>
+            {errs.customerContact && <span className="field-error">{errs.customerContact}</span>}
+          </label>
+          <label>Vehicle source<select className="smart-trigger" value={f.vehicleMode} onChange={e=>setF({vehicleMode:e.target.value,vehicleId:'',vehicleReg:'',ownerId:'',ownerName:'',ownerPhone:''})}>
+            <option>Existing Vehicle</option><option>External Vehicle</option>
+          </select></label>
+          <label>Vehicle registration *
+            {f.vehicleMode==='External Vehicle' ? <Input maxLength={64} value={f.vehicleReg} onChange={e=>fld('vehicleReg',e.target.value)}/> :
+            <SmartSelect entity="vehicle" onCreated={row=>setVehicles(list=>[...list,row])} value={f.vehicleId} onChange={v=>setF({vehicleId:v,ownerId:''})} placeholder="Select vehicle">
+              {vehicles.filter(v=>v.status!=='Inactive'||v.id===f.vehicleId).map(v=><option key={v.id} value={v.id}>{v.registration} ({v.status})</option>)}
+            </SmartSelect>}
             {errs.vehicleId && <span className="field-error">{errs.vehicleId}</span>}
           </label>
-          <label>
-            Driver *
+          {f.vehicleMode==='External Vehicle' && <>
+            <label>Owner<SmartSelect entity="owner" value={f.ownerId} onCreated={row=>setOwners(list=>[...list,row])} onChange={v=>setF({ownerId:v,ownerName:'',ownerPhone:''})}>
+              <option value="">Custom owner / unknown</option>
+              {owners.map(o=><option key={o.id} value={String(o.id)}>{o.name}</option>)}
+            </SmartSelect></label>
+            {!f.ownerId && <><label>Owner name<Input value={f.ownerName} onChange={e=>fld('ownerName',e.target.value)}/></label>
+              <label>Owner phone<Input type="tel" value={f.ownerPhone} onChange={e=>fld('ownerPhone',e.target.value)}/></label></>}
+          </>}
+          <label>Driver source<select className="smart-trigger" value={f.driverMode} onChange={e=>setF({driverMode:e.target.value,driverId:'',driverName:'',driverPhone:''})}>
+            <option>Existing Driver</option><option>External Driver</option>
+          </select></label>
+          <label>Driver name *
+            {f.driverMode==='External Driver'? <Input value={f.driverName} onChange={e=>fld('driverName',e.target.value)}/> :
             <SmartSelect entity="driver" onCreated={row=>setDrivers(list=>[...list,row])} value={f.driverId} onChange={v=>fld('driverId',v)} placeholder="Select driver">
-                {drivers.filter(d=>d.status==='Active').map(d=>(
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </SmartSelect>
+              {drivers.filter(d=>d.status==='Active'||d.id===f.driverId).map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+            </SmartSelect>}
             {errs.driverId && <span className="field-error">{errs.driverId}</span>}
           </label>
+          {f.driverMode==='External Driver' && <label>Driver phone<Input type="tel" value={f.driverPhone} onChange={e=>fld('driverPhone',e.target.value)}/></label>}
         </div>
         {/* Pickup + Destination */}
         <div className="form-grid">
           <label>
             Pickup Location *
-            <Input placeholder="e.g. Gulshan-1, Dhaka" value={f.pickupLocation}
-              onChange={e=>fld('pickupLocation',e.target.value)}/>
+            <ReusableText placeholder="Pickup location" value={f.pickupLocation} values={duties.map(d=>d.pickupLocation)} onChange={v=>fld('pickupLocation',v)}/>
             {errs.pickupLocation && <span className="field-error">{errs.pickupLocation}</span>}
           </label>
           <label>
             Destination *
-            <Input placeholder="e.g. Airport Road" value={f.destination}
-              onChange={e=>fld('destination',e.target.value)}/>
+            <ReusableText placeholder="Destination" value={f.destination} values={duties.map(d=>d.destination)} onChange={v=>fld('destination',v)}/>
             {errs.destination && <span className="field-error">{errs.destination}</span>}
           </label>
         </div>
-        {/* Times + Contact */}
-        <div className="form-grid">
-          <label>
-            Start Time *
-            <Input type="time" value={f.startTime} onChange={e=>fld('startTime',e.target.value)}/>
-            {errs.startTime && <span className="field-error">{errs.startTime}</span>}
-          </label>
-          <label>
-            End Time (optional)
-            <Input type="time" value={f.endTime} onChange={e=>fld('endTime',e.target.value)}/>
-          </label>
-        </div>
-        <label>
-          Customer Contact *
-          <Input type="tel" placeholder="01XXXXXXXXX" value={f.customerContact}
-            onChange={e=>fld('customerContact',e.target.value)}/>
-          {errs.customerContact && <span className="field-error">{errs.customerContact}</span>}
-        </label>
         <label>
           Description / Notes
           <textarea
@@ -721,19 +755,20 @@ export default function DutiesPage() {
             {DUTY_TYPES.map(t=><SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div style={{display:'flex',alignItems:'center',gap:6}}>
-          <label style={{fontSize:11,fontWeight:700,color:'#5e7a84',whiteSpace:'nowrap'}}>Date</label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label>From</label>
           <Input type="date" value={filterDate}
             onChange={e=>{setFilterDate(e.target.value);setPage(1);}}
             style={{width:148}}/>
-          {filterDate && (
-            <button className="text-button" onClick={()=>{setFilterDate('');setPage(1);}}>
+          <label>To</label><Input type="date" min={filterDate} value={until} onChange={e=>{setUntil(e.target.value);setPage(1)}} style={{width:148}}/>
+          {(filterDate||until) && (
+            <button className="text-button" onClick={()=>{setFilterDate('');setUntil('');setPage(1);}}>
               <X size={12}/>
             </button>
           )}
         </div>
-        {(q||filterStatus!=='all'||filterType!=='all'||filterDate) && (
-          <button className="text-button" onClick={()=>{setQ('');setFilterStatus('all');setFilterType('all');setFilterDate('');setPage(1);}}>
+        {(q||filterStatus!=='all'||filterType!=='all'||filterDate||until) && (
+          <button className="text-button" onClick={()=>{setQ('');setFilterStatus('all');setFilterType('all');setFilterDate('');setUntil('');setPage(1);}}>
             Clear filters
           </button>
         )}
@@ -787,10 +822,11 @@ export default function DutiesPage() {
                   <td data-slot="table-cell">
                     <b>{duty.clientName}</b>
                     <small>{duty.pickupLocation} → {duty.destination}</small>
+                    <small>{duty.customerType} · {duty.customerContact} {duty.customerAddress}</small>
                   </td>
                   <td data-slot="table-cell">
                     <b>{duty.vehicleReg}</b>
-                    <small>{duty.startTime}{duty.endTime ? ` – ${duty.endTime}` : ''}</small>
+                    <small>{when(duty)}</small><small>{duty.ownerName}</small>
                   </td>
                   <td data-slot="table-cell">{duty.driverName}</td>
                   <td data-slot="table-cell">
@@ -830,6 +866,13 @@ export default function DutiesPage() {
                         onClick={()=>openEdit(duty)}>
                         <Edit2 size={14}/>
                       </button>
+                      <button className="text-button" onClick={()=>setKmDuty(duty)}>KM</button>
+                      {!duty.clientId && duty.customerType==='Walk-in' && duty.status==='Completed' && (duty.invoiceNumber || canInvoice) && <button className="text-button" onClick={async()=>{
+                        if(duty.invoiceNumber)return handlePrint(duty,true);
+                        if(!window.confirm('Issue a walk-in invoice and lock this duty? This will not post a payment.'))return;
+                        try {await apiRequest('/orgs/1/tasin-duties/'+duty.rawId+'/walkin-invoice',{method:'POST',body:'{}'});loadData();}
+                        catch(e){showToast((e as Error).message)}
+                      }}>{duty.invoiceNumber||'Issue invoice'}</button>}
                       <button title="Print Duty Slip"
                         style={{border:0,background:'none',color:'#79909a',cursor:'pointer',padding:'2px 4px'}}
                         onClick={()=>handlePrint(duty)}>
@@ -876,6 +919,13 @@ export default function DutiesPage() {
         )}
       </Card>
 
+      <Dialog open={!!kmDuty} onOpenChange={v=>{if(!v)setKmDuty(null)}}>
+        <DialogContent style={{maxWidth:1000,maxHeight:'92dvh',overflow:'auto'}}>
+          <DialogTitle>Duty {kmDuty?.id}</DialogTitle>
+          <DialogDescription>{kmDuty?.driverName} · {kmDuty?.vehicleReg}</DialogDescription>
+          {kmDuty && <Kilometers dutyId={String(kmDuty.rawId)} initialDate={kmDuty.date} expanded/>}
+        </DialogContent>
+      </Dialog>
       {/* ══════════════════════════════════════════════════════════════════════
           Add Duty Dialog
       ══════════════════════════════════════════════════════════════════════ */}

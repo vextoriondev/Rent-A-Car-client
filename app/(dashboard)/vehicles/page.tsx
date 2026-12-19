@@ -1,5 +1,6 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {Kilometers} from '@/components/shared/kilometers';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {VehiclePaymentsCard} from '@/components/features/finance/vehicle-payments';
@@ -730,6 +731,7 @@ export default function VehiclesPage(){
           </div>
         </Card>
 
+        {activeVeh && <Kilometers key={'km'+activeVeh.id} vehicleId={String(activeVeh.id)}/>}
         {activeVeh && <AttachmentPanel key={activeVeh.id} entity="vehicle" id={activeVeh.id} title="Photos & Documents" canMakeMain
           photoCategories={['front','rear','side','interior','damage','other']} documentCategories={['registration','insurance','fitness','tax_token','inspection','route_permit','other']}/>}
 

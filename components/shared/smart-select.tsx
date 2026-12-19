@@ -28,6 +28,7 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   ownerId?: string;
+  clientType?: string;
   onCreated?: (record: Created) => void;
 } & (
   | {entity: Entity; valueKey?: 'id' | 'registration' | 'name'; freeText?: never}
@@ -36,7 +37,7 @@ type Props = {
 
 /** Option values follow the parent field's contract. Only explicit free-text fields accept search text. */
 export function SmartSelect({value, onChange, onCustom, children, placeholder = 'Select...', 'aria-label': label,
-  disabled, loading, style, className, entity, ownerId, onCreated, valueKey = 'id', freeText, ...accessibility}: Props) {
+  disabled, loading, style, className, entity, clientType, ownerId, onCreated, valueKey = 'id', freeText, ...accessibility}: Props) {
   const permissions = useContext(SelectionPermissions);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -121,7 +122,7 @@ export function SmartSelect({value, onChange, onCustom, children, placeholder = 
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-    {adding && entity && canAdd && <QuickAdd entity={entity} initial={adding} ownerId={ownerId}
+    {adding && entity && canAdd && <QuickAdd clientType={clientType} entity={entity} initial={adding} ownerId={ownerId}
       close={()=>{setAdding('');trigger.current?.focus();}}
       saved={row=>{
         setCreated(prev=>[...prev,row]);
