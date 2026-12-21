@@ -28,7 +28,7 @@ export function NotifyPreview({role, id}: {role: 'driver' | 'owner' | 'client' |
         {data.rows.map((r: any) => (
           <li key={r.audience + r.channel}>
             <b>{r.audience === 'admin' ? 'Admin' : ROLE_TEXT[role]} {r.channel === 'sms' ? 'SMS' : 'Email'}:</b>{' '}
-            {r.willSend ? <span style={{color: '#067647'}}>will be sent</span> : <span style={{color: '#64748b'}}>skipped — {r.reason}</span>}
+            {r.willSend ? <span style={{color: '#067647'}}>ready to send</span> : <span style={{color: '#64748b'}}>{r.reason || "Not sent"}</span>}
           </li>
         ))}
       </ul>
@@ -46,13 +46,23 @@ export function PaymentNotifyStatus() {
     return () => window.removeEventListener(FINANCIAL_EVENT, on);
   }, []);
   useEffect(() => {
-    if (!ids) return;
+    if (!ids || ids === 'unavailable') return;
     let live = true;
-    const load = () => fetchPaymentNotifyStatus(ids).then((d: any) => live && setEvents(d)).catch(() => {});
-    const timers = [setTimeout(load, 300), setTimeout(load, 3500), setTimeout(load, 12000)];
-    return () => { live = false; timers.forEach(clearTimeout); };
+    let timer: ReturnType<typeof setTimeout>;
+    const delays = [2500, 6000, 10000, 15000];
+    const load = async () => {
+      try {
+        const data = await fetchPaymentNotifyStatus(ids);
+        if (!live || !Array.isArray(data)) return;
+        setEvents(data);
+        const pending = data.some(ev => ev.notifications.some((n: {status: string}) => ['pending', 'processing'].includes(n.status)));
+        if (pending && delays.length) timer = setTimeout(load, delays.shift());
+      } catch { /* Payment is already recorded. History remains available. */ }
+    };
+    timer = setTimeout(load, 300);
+    return () => { live = false; clearTimeout(timer); };
   }, [ids]);
-  if (!ids || events.length === 0) return null;
+  if (!ids || (events.length === 0 && ids !== 'unavailable')) return null;
   return (
     <div role="status" data-testid="payment-notify-status"
       style={{position: 'fixed', right: 12, bottom: 12, zIndex: 80, width: 'min(380px, calc(100vw - 24px))', maxHeight: '60vh', overflowY: 'auto', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 10, boxShadow: '0 10px 30px rgba(15,23,42,.18)', padding: 12, fontSize: 12}}>
@@ -60,6 +70,9 @@ export function PaymentNotifyStatus() {
         <span style={{display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#067647'}}><CheckCircle2 size={15} /> Transaction recorded</span>
         <button type="button" aria-label="Close notification status" onClick={() => { setIds(''); setEvents([]); }}><X size={15} /></button>
       </div>
+      {ids === 'unavailable' && <p role="alert" className="mt-2 text-amber-800">
+        Some notifications could not be queued. Contact an administrator. Please do not submit the transaction again.
+      </p>}
       {events.map((ev) => (
         <div key={ev.eventId} style={{marginTop: 8, borderTop: '1px solid #e2e8f0', paddingTop: 6}}>
           <div style={{fontWeight: 600}}>{ev.title} · ৳ {ev.amount}</div>
@@ -75,7 +88,7 @@ export function PaymentNotifyStatus() {
           </ul>
         </div>
       ))}
-      <Link href="/settings?tab=notifications&section=history" style={{display: 'inline-block', marginTop: 8, color: '#1d4ed8', fontWeight: 600}}>View notification history</Link>
+      {events[0]?.canViewHistory && <Link href="/settings?tab=notifications&section=history" style={{display: 'inline-block', marginTop: 8, color: '#1d4ed8', fontWeight: 600}}>View notification history</Link>}
     </div>
   );
 }

@@ -3,11 +3,12 @@ import {apiRequest} from './api';
 /** Expense approval workflow (backend: rentals/services/expense_workflow.py). Approval never moves money; only pay / adjust / reverse do. */
 export type ExpenseRequest = {
   id: number; requestNo: string; date: string; category: string; title: string; note: string; amount: string; vehicleReg: string; paidTo: string;
+  recipientPhone?: string; recipientEmail?: string;
   paymentMethod: string; accountId: number | null; account: string; reference: string; status: 'draft' | 'pending' | 'approved' | 'rejected' | 'paid' | 'reversed';
   statusLabel: string; requestedBy: string; approvedBy: string; approvedAt: string | null; rejectionReason: string; paidAt: string | null; transactionId: string;
   history?: {action: string; by: string; at: string; note: string; detail: Record<string, any>}[];
 };
-export type ExpenseRequestBody = {date: string; category: string; title: string; amount: number; note?: string; vehicle_reg?: string; paid_to?: string; payment_method?: string; account_id?: number | null; reference?: string; submit?: boolean};
+export type ExpenseRequestBody = {date: string; category: string; title: string; amount: number; note?: string; vehicle_reg?: string; paid_to?: string; recipient_phone?: string; recipient_email?: string; payment_method?: string; account_id?: number | null; reference?: string; submit?: boolean};
 
 const base = '/orgs/1/expense-requests';
 const post = (path: string, body: unknown = {}) => apiRequest(base + path, {method: 'POST', body: JSON.stringify(body)});

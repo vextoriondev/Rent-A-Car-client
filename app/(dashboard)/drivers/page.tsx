@@ -44,6 +44,7 @@ interface DriverRecord {
   id: string;
   name: string;
   phone: string;
+  email: string;
   licenseNo: string;
   licenseType: string;
   experience: string;
@@ -85,6 +86,7 @@ export default function DriversPage(){
   const [newDriver,setNewDriver]=useState({
     name:'',
     phone:'',
+    email:'',
     licenseNo:'',
     licenseType:'Professional',
     experience:'',
@@ -160,6 +162,7 @@ export default function DriversPage(){
             id: String(d.id),
             name: d.name,
             phone: d.mobile || d.phone || '—',
+            email: d.email || '',
             licenseNo: d.licenseNo || '—',
             licenseType: d.licenseType || 'Professional',
             experience: d.joiningDate ? `${Math.max(0, Math.floor((Date.now() - new Date(d.joiningDate).getTime()) / 31557600000))} yr(s) with us` : '—',
@@ -233,6 +236,7 @@ export default function DriversPage(){
     const payload = {
       name: newDriver.name.trim(),
       phone: newDriver.phone.trim(),
+      email: newDriver.email.trim(),
       license_no: newDriver.licenseNo.trim(),
       license_type: newDriver.licenseType,
       present_address: newDriver.address,
@@ -247,10 +251,10 @@ export default function DriversPage(){
       setNewPhoto(null);
       loadData();
       setAddOpen(false);
-      setNewDriver({name:'',phone:'',licenseNo:'',licenseType:'Professional',experience:'',address:'',salary:'',advance:'',prevSalary:'',prevFuelGas:'',joiningDate:new Date().toISOString().slice(0,10)});
+      setNewDriver({name:'',phone:'',email:'',licenseNo:'',licenseType:'Professional',experience:'',address:'',salary:'',advance:'',prevSalary:'',prevFuelGas:'',joiningDate:new Date().toISOString().slice(0,10)});
       showToast(photoErr ? `Driver ${payload.name} saved, but the picture failed: ${photoErr}` : `Driver ${payload.name} saved`);
-    } catch {
-      showToast('Error saving driver');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Error saving driver');
     }
   }
 
@@ -298,6 +302,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
       await updateDriver(1, editDriver.id, {
         name: editDriver.name.trim(),
         phone: editDriver.phone.trim(),
+        email: editDriver.email.trim(),
         license_no: editDriver.licenseNo === '—' ? '' : (editDriver.licenseNo || ''),
         license_type: editDriver.licenseType || 'Professional',
         present_address: editDriver.address === '—' ? '' : (editDriver.address || ''),
@@ -849,6 +854,10 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
                   <span className="field-label">Phone Number *</span>
                   <Input value={editDriver.phone} onChange={e=>setEditDriver((f: any)=>({...f,phone:e.target.value}))}/>
                 </label>
+                <label>
+                  <span className="field-label">Email for payment receipts</span>
+                  <Input type="email" maxLength={254} placeholder="Optional" value={editDriver.email} onChange={e=>setEditDriver({...editDriver,email:e.target.value})}/>
+                </label>
 
                 <label>
                   <span className="field-label">Driving License No.</span>
@@ -922,6 +931,10 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
               <label>
                 <span className="field-label">Phone Number *</span>
                 <Input placeholder="01712-XXXXXX" value={newDriver.phone} onChange={e=>setNewDriver(f=>({...f,phone:e.target.value}))}/>
+              </label>
+              <label>
+                <span className="field-label">Email for payment receipts</span>
+                <Input type="email" maxLength={254} placeholder="Optional" value={newDriver.email} onChange={e=>setNewDriver(f=>({...f,email:e.target.value}))}/>
               </label>
 
               <label>

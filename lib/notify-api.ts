@@ -29,13 +29,13 @@ export const postCombinedPayment = (body: unknown, key: string) =>
 export const FINANCIAL_EVENT = 'tasin:financial';
 
 export const STATUS_TEXT: Record<string, {label: string; cls: string}> = {
-  pending: {label: 'Queued', cls: 'bg-amber-100 text-amber-800'},
+  pending: {label: 'Pending', cls: 'bg-amber-100 text-amber-800'},
   processing: {label: 'Processing', cls: 'bg-amber-100 text-amber-800'},
-  submitted: {label: 'Submitted · delivery not confirmed', cls: 'bg-blue-100 text-blue-700'},
+  submitted: {label: 'Provider accepted · delivery unconfirmed', cls: 'bg-blue-100 text-blue-700'},
   delivered: {label: 'Delivered', cls: 'bg-emerald-100 text-emerald-700'},
   failed: {label: 'Failed', cls: 'bg-red-100 text-red-700'},
-  skipped: {label: 'Skipped', cls: 'bg-slate-100 text-slate-700'},
+  skipped: {label: 'Not sent', cls: 'bg-slate-100 text-slate-700'},
   unknown: {label: 'Delivery unknown', cls: 'bg-orange-100 text-orange-800'},
   cancelled: {label: 'Cancelled before sending', cls: 'bg-slate-100 text-slate-700'},
 };
-export const ROLE_TEXT: Record<string, string> = {driver: 'Driver', owner: 'Owner', client: 'Client', vendor: 'Garage', admin: 'Admin'};
+export const ROLE_TEXT: Record<string, string> = {driver: 'Driver', owner: 'Owner', client: 'Client', vendor: 'Garage / vendor', admin: 'Admin'};

@@ -84,8 +84,10 @@ export function NotifyHistory({toast}: {toast: (m: string) => void}) {
                       <div><dt className="text-slate-500">Sent to</dt><dd>{r.destination || 'not sent'}</dd></div>
                       <div><dt className="text-slate-500">Template</dt><dd>{r.templateKey} · {r.templateVersion ? `v${r.templateVersion}` : 'built-in'}</dd></div>
                       <div><dt className="text-slate-500">Provider request ID</dt><dd>{r.providerId || '—'}</dd></div>
+                      <div><dt className="text-slate-500">Provider response</dt><dd>{[r.provider, r.providerCode].filter(Boolean).join(' · ') || '—'}</dd></div>
+                      {r.retryAt && <div><dt className="text-slate-500">Next attempt</dt><dd>{new Date(r.retryAt).toLocaleString()}</dd></div>}
                       <div><dt className="text-slate-500">Attempts / segments</dt><dd>{r.attempts}{r.segments ? ` / ${r.segments}` : ''}</dd></div>
-                      <div><dt className="text-slate-500">Submitted / delivered</dt><dd>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '—'} / {r.deliveredAt ? new Date(r.deliveredAt).toLocaleString() : 'not confirmed'}</dd></div>
+                      <div><dt className="text-slate-500">Accepted / delivered</dt><dd>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '—'} / {r.deliveredAt ? new Date(r.deliveredAt).toLocaleString() : 'not confirmed'}</dd></div>
                       <div><dt className="text-slate-500">Recorded by</dt><dd>{r.initiatedBy || '—'}</dd></div>
                       {r.subject && <div className="md:col-span-2"><dt className="text-slate-500">Email subject</dt><dd>{r.subject}</dd></div>}
                       <div className="md:col-span-3"><dt className="text-slate-500">Message</dt><dd className="whitespace-pre-wrap break-words">{r.message}</dd></div>

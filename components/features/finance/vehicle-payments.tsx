@@ -1,10 +1,13 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {RecipientContact, emptyContact} from '@/components/features/notify/recipient-contact';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowDownToLine, ArrowUpFromLine, Download, FileText, Printer} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {apiRequest} from '@/lib/api';
 import {postCustomTransaction, postVehiclePayment, fetchVehiclePayments} from '@/lib/finance-api';
+import {fetchClients, fetchDrivers, fetchOwners} from '@/lib/api';
+import {NotifyPreview} from '@/components/features/notify/payment-notify';
 import {Field, FormDialog, Input, MethodSelect, NativeSelect, errText, taka, thisMonth, todayISO, useIdemKey} from './common';
 
 const billing = (vehicleId: string, month?: string) => apiRequest(`/orgs/1/vehicles/${vehicleId}/billing${month ? `?month=${month}` : ''}`);
@@ -90,9 +93,48 @@ export function VehiclePaymentsCard({vehicleId, registration}: {vehicleId: strin
   );
 }
 
+
+const sources = {driver: fetchDrivers, owner: fetchOwners, client: fetchClients};
+type PartyRole = keyof typeof sources;
+
+function PaymentParty({id, onChange}: {id: string; onChange: (id: string, name: string) => void}) {
+  const [role, setRole] = useState<PartyRole | ''>('');
+  const [options, setOptions] = useState<{id: string; name: string}[]>([]);
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    if (!role) return;
+    let active = true;
+    setStatus('Loading…');
+    sources[role]().then(rows => {
+      if (!active) return;
+      setOptions(Array.isArray(rows) ? rows : []);
+      setStatus(Array.isArray(rows) && rows.length ? '' : 'No records available');
+    }).catch(() => { if (active) setStatus('Could not load records'); });
+    return () => { active = false; };
+  }, [role]);
+  return <>
+    <Field label="Payment contact">
+      <NativeSelect value={role} onChange={v => { setRole(v as PartyRole | ''); setOptions([]); onChange('', ''); }}>
+        <option value="">Enter manually</option><option value="driver">Driver</option>
+        <option value="owner">Owner</option><option value="client">Client or company</option>
+      </NativeSelect>
+    </Field>
+    {role && <Field label="Registered contact">
+      <SmartSelect value={id} onChange={v => onChange(v, options.find(r => String(r.id) === v)?.name ?? '')}>
+        <option value="">{status || 'Select a record'}</option>
+        {options.map(p => <option key={p.id} value={p.id}>{p.name} · #{p.id}</option>)}
+      </SmartSelect>
+    </Field>}
+    {role && id && <NotifyPreview role={role} id={id} />}
+  </>;
+}
+
 function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, onDone}: {open: boolean; direction: 'receive' | 'make'; onOpenChange: (o: boolean) => void; vehicleId: string; registration: string; onDone: () => void}) {
   const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [who, setWho] = useState(''); const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState('');
   const [ref, setRef] = useState(''); const [desc, setDesc] = useState(''); const [invoice, setInvoice] = useState('');
+  const [contact, setContact] = useState(emptyContact);
+  const [partyId, setPartyId] = useState('');
+  useEffect(() => { if (!open) { setWho(''); setInvoice(''); setPartyId(''); setContact(emptyContact); } }, [open]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const key = useIdemKey(open);
   const recv = direction === 'receive';
@@ -101,15 +143,18 @@ function PaymentDialog({open, direction, onOpenChange, vehicleId, registration, 
     <FormDialog open={open} onOpenChange={onOpenChange} title={recv ? `Receive a payment – ${registration}` : `Make a payment – ${registration}`} submitLabel={recv ? 'Record received payment' : 'Record payment made'}
       disabled={!(Number(amount) > 0) || !ref.trim()} confirmText={`${recv ? 'Record receipt of' : 'Record payment of'} ${taka(amount)} ${recv ? 'from' : 'to'} ${who || 'the party'}?`}
       onSubmit={async () => {
-        try { await postVehiclePayment(vehicleId, {direction, amount, date, counterparty: who, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref.trim(), description: desc, invoice_id: invoice ? Number(invoice) : undefined}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); setInvoice(''); onDone(); return null; }
+        try { await postVehiclePayment(vehicleId, {...(recv && invoice ? {} : partyId ? {party_id: Number(partyId)} : contact), direction, amount, date, counterparty: who, payment_method: method, account_id: account ? Number(account) : undefined, reference: ref.trim(), description: desc, invoice_id: recv && invoice ? Number(invoice) : undefined}, key.get()); key.renew(); setAmount(''); setRef(''); setDesc(''); setInvoice(''); onDone(); return null; }
         catch (e) { return errText(e); }
       }}>
-      <Field label={recv ? 'Received from (who paid) *' : 'Paid to (who received) *'}><Input value={who} onChange={e => setWho(e.target.value)} placeholder={recv ? 'Client / owner name' : 'Owner, driver, garage…'} /></Field>
+      {!(recv && invoice) && <PaymentParty id={partyId} onChange={(id, name) => { setPartyId(id); setWho(name); setContact(emptyContact); }} />}
+      <Field label={recv ? 'Received from (who paid) *' : 'Paid to (who received) *'}><Input readOnly={!!partyId || (recv && !!invoice)} value={who} onChange={e => { setWho(e.target.value); setContact(emptyContact); }} placeholder={recv ? 'Client / owner name' : 'Owner, driver, garage…'} /></Field>
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
       <Field label="Unique reference *" hint="Each payment needs its own reference; a repeated reference is rejected"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
-      {recv && <Field label="Against invoice (optional)"><SmartSelect value={invoice} onChange={setInvoice}><option value="">— no invoice —</option>{invoices.map(i => <option key={i.id} value={i.id}>{i.invoiceNumber} · {i.clientName} · due {taka(i.remainingDue)}</option>)}</SmartSelect></Field>}
+      {recv && <Field label="Against invoice (optional)"><SmartSelect value={invoice} onChange={v => { setInvoice(v); setPartyId(''); setContact(emptyContact); setWho(invoices.find(i => String(i.id) === v)?.clientName || ''); }}><option value="">— no invoice —</option>{invoices.map(i => <option key={i.id} value={i.id}>{i.invoiceNumber} · {i.clientName} · due {taka(i.remainingDue)}</option>)}</SmartSelect></Field>}
+      {recv && invoice ? <p className="text-xs text-slate-500">The invoice client is the notification recipient.</p> :
+        !partyId && <RecipientContact value={contact} onChange={setContact} />}
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>
     </FormDialog>
   );
@@ -120,13 +165,16 @@ export function CustomTransactionDialog({open, onOpenChange, onDone}: {open: boo
   const [type, setType] = useState('Expense'); const [title, setTitle] = useState(''); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO());
   const [method, setMethod] = useState('Cash'); const [account, setAccount] = useState(''); const [desc, setDesc] = useState(''); const [party, setParty] = useState(''); const [veh, setVeh] = useState(''); const [ref, setRef] = useState('');
   const [vehicles, setVehicles] = useState<any[]>([]);
+  const [contact, setContact] = useState(emptyContact);
+  const [partyId, setPartyId] = useState('');
+  useEffect(() => { if (!open) { setParty(''); setPartyId(''); setContact(emptyContact); } }, [open]);
   const key = useIdemKey(open);
   useEffect(() => { if (open) apiRequest('/orgs/1/tasin-vehicles').then((r: any) => Array.isArray(r) && setVehicles(r)).catch(() => {}); }, [open]);
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} title="Custom transaction" submitLabel="Save transaction" disabled={!title.trim() || !(Number(amount) > 0)}
       description="For income or expenses outside the predefined categories. It is posted to the ledger and appears in reports." confirmText={`Post a ${type.toLowerCase()} of ${taka(amount)} titled "${title.trim()}"?`}
       onSubmit={async () => {
-        try { await postCustomTransaction({transaction_type: type, title, amount, date, payment_method: method, account_id: account ? Number(account) : undefined, description: desc, related_party: party, vehicle_reg: veh, reference: ref}, key.get()); key.renew(); setTitle(''); setAmount(''); setDesc(''); setRef(''); onDone(); return null; }
+        try { await postCustomTransaction({...(partyId ? {party_id: Number(partyId)} : contact), transaction_type: type, title, amount, date, payment_method: method, account_id: account ? Number(account) : undefined, description: desc, related_party: party, vehicle_reg: veh, reference: ref}, key.get()); key.renew(); setTitle(''); setAmount(''); setDesc(''); setRef(''); onDone(); return null; }
         catch (e) { return errText(e); }
       }}>
       <Field label="Type"><NativeSelect value={type} onChange={setType}><option>Expense</option><option>Income</option></NativeSelect></Field>
@@ -134,7 +182,9 @@ export function CustomTransactionDialog({open, onOpenChange, onDone}: {open: boo
       <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Date"><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Payment method"><MethodSelect value={method} onChange={setMethod} account={account} onAccount={setAccount} /></Field>
-      <Field label="Related party (optional)"><Input value={party} onChange={e => setParty(e.target.value)} /></Field>
+      <PaymentParty id={partyId} onChange={(id, name) => { setPartyId(id); setParty(name); setContact(emptyContact); }} />
+      <Field label="Related party (optional)"><Input readOnly={!!partyId} value={party} onChange={e => { setParty(e.target.value); setContact(emptyContact); }} /></Field>
+      {!partyId && <RecipientContact value={contact} onChange={setContact} />}
       <Field label="Related vehicle (optional)"><SmartSelect entity="vehicle" valueKey="registration" value={veh} onChange={setVeh}><option value="">— none —</option>{vehicles.map(v => <option key={v.id} value={v.registration}>{v.registration}</option>)}</SmartSelect></Field>
       <Field label="Reference (optional, must be unique)"><Input value={ref} onChange={e => setRef(e.target.value)} /></Field>
       <Field label="Description"><Input value={desc} onChange={e => setDesc(e.target.value)} /></Field>

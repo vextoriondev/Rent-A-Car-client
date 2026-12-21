@@ -1,5 +1,6 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {useRentflowStore} from '@/lib/store-context';
 import React, { useState, useEffect } from 'react';
 import {
   Settings, Building, Users, Shield, Globe, Database, Plus, CheckCircle2,
@@ -349,8 +350,9 @@ function PermissionMatrixEditor({
 }
 
 export default function SettingsPage() {
+  const canManageNotifications = useRentflowStore().store.backend?.role === 'admin';
   const [activeTab, setActiveTab] = useState('company');
-  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'notifications') setActiveTab('notifications'); }, []);
+  useEffect(() => { if (canManageNotifications && new URLSearchParams(window.location.search).get('tab') === 'notifications') setActiveTab('notifications'); }, [canManageNotifications]);
   const [toast, setToast] = useState('');
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3500); };
 
@@ -961,9 +963,9 @@ export default function SettingsPage() {
           <TabsTrigger value="security" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <Database size={14} /> Backup & Security
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
+          {canManageNotifications && <TabsTrigger value="notifications" className="flex items-center gap-2 text-xs font-semibold rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <Send size={14} /> Notification Settings
-          </TabsTrigger>
+          </TabsTrigger>}
         </TabsList>
 
         {/* ─── TAB 1: COMPANY PROFILE ────────────────────────────────────────── */}
@@ -1597,9 +1599,9 @@ export default function SettingsPage() {
         </TabsContent>
 
         {/* ─── TAB 5: BACKUP & DATABASE SNAPSHOT ─────────────────────────────── */}
-        <TabsContent value="notifications" className="mt-5 space-y-6">
+        {canManageNotifications && <TabsContent value="notifications" className="mt-5 space-y-6">
           <NotificationCenter toast={showToast} />
-        </TabsContent>
+        </TabsContent>}
 
         <TabsContent value="security" className="mt-5 space-y-6">
           <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl">

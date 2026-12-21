@@ -8,7 +8,7 @@ import { fetchSmsConfig, saveSmsConfig, checkSmsConnection, sendTestSms } from '
 import type { SmsConfig } from './sms-types';
 
 const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
-  { id: 'disabled', title: 'Disabled', text: 'No SMS or email is sent. Transactions are only recorded in the history as skipped.' },
+  { id: 'disabled', title: 'Disabled', text: 'No SMS or email is sent. History records why each message was not sent.' },
   { id: 'test', title: 'Test Mode', text: 'Controlled testing. SMS go only to the test number or to numbers you approve below, and email only to the test address. SMS are limited to the request cap.' },
   { id: 'live', title: 'Live Recipient Mode', text: 'Drivers, owners, clients and garages receive their own messages on their registered contacts. An administrator must enable and confirm live delivery.' },
 ];
@@ -77,12 +77,12 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
           <div>
             <label className="text-xs font-semibold text-slate-600">Sender ID (optional)</label>
             <Input value={senderId} onChange={(e) => setSenderId(e.target.value)} placeholder="Leave empty unless Alpha approved one" className="mt-1" maxLength={20} />
-            <p className="text-[11px] text-slate-500 mt-1">Only an approved Sender ID works; empty means none is sent.</p>
+            <p className="text-[11px] text-slate-500 mt-1">Leave blank to use the sender assigned by Alpha.</p>
           </div>
           <div>
             <label className="text-xs font-semibold text-slate-600">SMS notifications (master switch)</label>
             <label className="mt-2 flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> {enabled ? 'ON' : 'OFF'} — when off, nothing is ever sent
+              <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> {enabled ? 'ON' : 'OFF'} — controls SMS only. Email has a separate switch.
             </label>
           </div>
         </div>

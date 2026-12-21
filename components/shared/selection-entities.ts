@@ -36,7 +36,7 @@ export async function saveEntity(entity: Entity, form: FormData): Promise<Create
   if (duplicate) throw new Error('A matching record already exists. Select it from the list or check the details.');
   const payload = Object.fromEntries(Array.from(form.keys(), k => [k, field(k)]));
   const data = entity === 'vehicle' ? {...payload, owner_id:Number(ownerId), year:Number(field('year'))}
-    : entity === 'garage' ? {name, mobile:phone, garage_type:field('garage_type'), contact_person:field('contact_person')}
+    : entity === 'garage' ? {name, mobile:phone, email:field('email'), garage_type:field('garage_type'), contact_person:field('contact_person')}
     : payload;
   const result = await create[entity](1, data);
   if (!result?.success || !/^[1-9]\d*$/.test(String(result.id))) throw new Error('Could not confirm the new record. Refresh the list before retrying.');

@@ -59,6 +59,7 @@ export function QuickAdd({entity, initial, clientType, ownerId, close, saved}: {
         </> : <>
           <label>Name<input name="name" required defaultValue={initial}/></label>
           <label>Phone<input name="phone" required type="tel"/></label>
+          <label>Email (optional)<input name="email" type="email" maxLength={254}/></label>
           {entity === 'client' && <label>Client type<select name="client_type" defaultValue={clientType}><option>Individual</option><option>Company</option><option>Government</option></select></label>}
           {(entity === 'client' || entity === 'garage') && <label>Contact person<input name="contact_person" required={entity === 'client'}/></label>}
           {entity === 'garage' && <label>Garage type<select name="garage_type">{['General','AC Specialist','Body Works','Engine','Electrical'].map(t=><option key={t}>{t}</option>)}</select></label>}

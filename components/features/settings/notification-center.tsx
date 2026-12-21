@@ -57,17 +57,18 @@ function Overview({toast}: {toast: Toast}) {
   return (
     <Card className="p-5 space-y-4">
       <div className={`rounded-lg p-3 text-sm font-bold ${o.mode === 'live' ? 'bg-red-50 text-red-700' : o.mode === 'test' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700'}`} data-testid="mode-banner">Current sending mode: {mode}</div>
+      {o.warnings?.map((warning: string) => <div key={warning} className="flex gap-2 text-sm text-amber-800"><ShieldAlert size={16} />{warning}</div>)}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Tile label="SMS provider (Alpha)" value={conn === 'connected' ? 'Connected' : conn === 'failed' ? 'Failed' : 'Not checked'} tone={conn === 'connected' ? 'text-emerald-600' : conn === 'failed' ? 'text-red-600' : ''} />
-        <Tile label="Email provider (Resend)" value={o.email.configured ? 'Configured' : 'Not configured'} tone={o.email.configured ? 'text-emerald-600' : 'text-slate-600'} hint={o.email.configured ? '' : 'Server credentials missing'} />
+        <Tile label={o.email.name || "Email provider"} value={o.email.configured ? 'Configured' : 'Not configured'} tone={o.email.configured ? 'text-emerald-600' : 'text-slate-600'} hint={o.email.configured ? '' : 'Email credentials missing'} />
         <Tile label="SMS balance" value={o.sms.balance || '—'} hint="from the last connection check" />
         <Tile label="Test SMS requests" value={`${o.sms.requestsUsed}/${o.sms.maxRequests}`} hint={`${o.sms.remaining} remaining`} />
-        <Tile label="Submitted today" value={o.today.submitted} />
+        <Tile label="Accepted today" value={o.today.submitted} />
         <Tile label="SMS delivered today" value={o.today.deliveredSms} hint="only when a delivery check confirms it" />
         <Tile label="Failed today" value={o.today.failed} tone={o.today.failed ? 'text-red-600' : ''} />
         <Tile label="Delivery unknown today" value={o.today.unknown} />
         <Tile label="Pending now" value={o.pendingAll} />
-        <Tile label="Skipped today" value={o.today.skipped} />
+        <Tile label="Not sent today" value={o.today.skipped} />
         <Tile label="SMS segments today" value={o.estimatedSegments.today} hint="estimated credit use" />
         <Tile label="SMS segments this month" value={o.estimatedSegments.month} hint="estimated credit use" />
       </div>
@@ -98,21 +99,17 @@ function useDraft<T extends Record<string, any>>(s: any, keys: string[]) {
 }
 
 function MaskingCard({s, onSaved, toast}: CardProps) {
-  const [d, set] = useDraft<any>(s, ['maskingRequired', 'senderIdApproved', 'contentId', 'liveDailyLimit', 'liveMonthlyLimit']);
+  const [d, set] = useDraft<any>(s, ['maskingRequired', 'senderIdApproved', 'contentId']);
   const {busy, save} = useSave(onSaved, toast);
   return (
     <Card className="p-5 space-y-3">
-      <h3 className="text-base font-bold">Masking Sender ID and live limits</h3>
+      <h3 className="text-base font-bold">Sender approval</h3>
       {s.warnings.map((w: string) => <div key={w} className="flex gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800"><ShieldAlert size={14} />{w}</div>)}
-      <p className="text-[11px] text-slate-500">The requested Sender ID is “TASIN”. The provider cannot confirm whether a Sender ID is approved: confirm approval with Alpha before ticking the box.</p>
+      <p className="text-[11px] text-slate-500">Leave the Sender ID blank to use Alpha’s assigned sender. Select approval only after Alpha confirms your custom Sender ID.</p>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.maskingRequired} onChange={(e) => set('maskingRequired', e.target.checked)} /> Require Masking SMS (never fall back to non-masking)</label>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.senderIdApproved} onChange={(e) => set('senderIdApproved', e.target.checked)} /> Alpha has approved the saved Sender ID</label>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Field label="Approved content ID (only if Alpha requires it)" value={d.contentId} onChange={(v) => set('contentId', v)} />
-        <Field label="Live: SMS per day" type="number" value={String(d.liveDailyLimit)} onChange={(v) => set('liveDailyLimit', Number(v))} />
-        <Field label="Live: SMS per month" type="number" value={String(d.liveMonthlyLimit)} onChange={(v) => set('liveMonthlyLimit', Number(v))} />
-      </div>
-      <Button disabled={busy} onClick={() => save({masking_required: d.maskingRequired, sender_id_approved: d.senderIdApproved, content_id: d.contentId, live_daily_limit: d.liveDailyLimit, live_monthly_limit: d.liveMonthlyLimit})}><Save size={14} className="mr-1" />Save masking and limits</Button>
+      <Field label="Approved content ID (only if Alpha requires it)" value={d.contentId} onChange={(v) => set('contentId', v)} />
+      <Button disabled={busy} onClick={() => save({masking_required: d.maskingRequired, sender_id_approved: d.senderIdApproved, content_id: d.contentId})}><Save size={14} className="mr-1" />Save sender settings</Button>
     </Card>
   );
 }
@@ -125,7 +122,7 @@ function EmailCard({s, onSaved, toast}: CardProps) {
     <Card className="p-5 space-y-3">
       <h3 className="text-base font-bold">Email Configuration</h3>
       <div className={`rounded-md p-2 text-xs ${p.configured ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
-        {p.configured ? 'Email delivery is configured.' : 'Email delivery is not set up. Messages will be marked as skipped.'}
+        {p.configured ? `${p.name} configured. Send a test to verify delivery.` : `Configure ${p.name} credentials to enable email.`}
         {p.lastTestMessage && <div className="mt-1">Last test: {p.lastTestMessage}</div>}
       </div>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={d.emailEnabled} onChange={(e) => set('emailEnabled', e.target.checked)} /> Email notifications on</label>
@@ -153,12 +150,12 @@ function ContactsCard({s, onSaved, toast}: CardProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Field label="Admin financial alert number" value={d.adminPhone} onChange={(v) => set('adminPhone', v)} placeholder="01XXXXXXXXX" hint="Receives an alert for each financial transaction." />
         <Field label="Admin notification email" value={d.adminEmail} onChange={(v) => set('adminEmail', v)} />
-        <Field label="Driver accounts contact" value={d.driverContact} onChange={(v) => set('driverContact', v)} hint="Printed inside driver messages (“Help:”)." />
+        <Field label="Driver accounts contact" value={d.driverContact} onChange={(v) => set('driverContact', v)} hint="Shown in driver emails." />
         <Field label="Owner accounts contact" value={d.ownerContact} onChange={(v) => set('ownerContact', v)} />
         <Field label="Client billing contact" value={d.clientContact} onChange={(v) => set('clientContact', v)} />
         <Field label="Garage / vendor accounts contact" value={d.vendorContact} onChange={(v) => set('vendorContact', v)} />
       </div>
-      <p className="text-[11px] text-slate-500">If the Admin number is the same as a party&apos;s number, both messages are sent: one is the party&apos;s receipt and one is the Admin alert (2 SMS).</p>
+        <p className="text-[11px] text-slate-500">The administrator and payment recipient each get a separate receipt, even if they share a phone number or email address.</p>
       <Button disabled={busy} onClick={() => save({admin_phone: d.adminPhone, admin_email: d.adminEmail, driver_contact: d.driverContact, owner_contact: d.ownerContact, client_contact: d.clientContact, vendor_contact: d.vendorContact})}><Save size={14} className="mr-1" />Save contacts</Button>
     </Card>
   );
@@ -169,7 +166,7 @@ const CATEGORY_ROWS: [string, string, string][] = [
   ['fuel', 'Fuel and gas transactions', 'Petrol, diesel, gas and CNG payments.'],
   ['custom', 'Custom transactions', 'Custom debit and credit entries.'],
   ['reversal', 'Reversals', 'A correction message when a payment is reversed.'],
-  ['noncash', 'Non-cash postings', 'Rent accrual, invoice raised, garage bill, payable adjustments, internal transfers. These say that no money moved. Off by default.'],
+  ['noncash', 'Non-cash postings', 'Rent accrual, invoice raised, garage bill, payable adjustments, internal transfers. These notices distinguish accounting entries from payments.'],
 ];
 
 function EventsCard({s, onSaved, toast}: CardProps) {

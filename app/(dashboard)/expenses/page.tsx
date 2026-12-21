@@ -1,5 +1,6 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {RecipientContact, emptyContact} from '@/components/features/notify/recipient-contact';
 import {useState,useMemo,useEffect} from 'react';
 import Link from 'next/link';
 import {Receipt,Plus,Eye,CheckCircle2,X,ChevronLeft,ChevronRight,Search,Filter,PieChart as PieIcon} from 'lucide-react';
@@ -33,6 +34,7 @@ const BLANK_FORM={
   paymentMethod:'Cash' as PaymentMethod,
   account:'Main Cash Account',
   paidTo:'',
+  ...emptyContact,
   reference:'',
   note:'',
   vehicleId:'',
@@ -196,6 +198,8 @@ export default function ExpensesPage(){
       payment_method: form.paymentMethod,
       account_name: form.account,
       paid_to: form.paidTo.trim(),
+      recipient_phone: form.recipient_phone,
+      recipient_email: form.recipient_email,
       reference: form.reference.trim(),
       note: form.note.trim(),
       vehicle_reg: vReg || '',
@@ -389,9 +393,10 @@ export default function ExpensesPage(){
 
             <label>
               <span className="field-label">Paid To / Recipient *</span>
-              <Input placeholder="e.g. Padma Filling Station" value={form.paidTo} onChange={e=>setForm(f=>({...f,paidTo:e.target.value}))}/>
+              <Input placeholder="e.g. Padma Filling Station" value={form.paidTo} onChange={e=>setForm(f=>({...f,...emptyContact,paidTo:e.target.value}))}/>
               {errors.paidTo&&<span className="field-error">{errors.paidTo}</span>}
             </label>
+            <RecipientContact value={form} onChange={c => setForm(f => ({...f, ...c}))} />
 
             <label>
               <span className="field-label">Payment Method</span>

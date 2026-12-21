@@ -1,5 +1,6 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
+import {RecipientContact, emptyContact} from '@/components/features/notify/recipient-contact';
 import {useCallback, useEffect, useState} from 'react';
 import {Card} from '@/components/ui/card';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
@@ -11,7 +12,7 @@ import {adjustExpenseRequest, approveExpenseRequest, createExpenseRequest, delet
 const CATEGORIES = ['Fuel', 'Driver Food/Allowance', 'Parking', 'Toll', 'Vehicle Repair', 'Maintenance', 'Office Rent', 'Staff Salary', 'Utilities', 'Transport', 'Other'];
 const TONE: Record<string, string> = {draft: '#64748b', pending: '#b45309', approved: '#1d4ed8', rejected: '#b42318', paid: '#067647', reversed: '#6b7280'};
 const FILTERS = ['all', 'draft', 'pending', 'approved', 'rejected', 'paid', 'reversed'];
-const blank = () => ({date: todayISO(), category: 'Fuel', title: '', amount: '', note: '', vehicle_reg: '', paid_to: '', payment_method: 'Cash', account_id: '', reference: ''});
+const blank = () => ({...emptyContact, date: todayISO(), category: 'Fuel', title: '', amount: '', note: '', vehicle_reg: '', paid_to: '', payment_method: 'Cash', account_id: '', reference: ''});
 
 /** Approval workflow for expenses: draft -> pending -> approved -> paid. Cash and bank balances change only at "Pay", never at submission or approval. */
 export function ExpenseRequests({onMoney}: {onMoney?: () => void}) {
@@ -35,8 +36,10 @@ export function ExpenseRequests({onMoney}: {onMoney?: () => void}) {
   const run = async (fn: () => Promise<unknown>, m: string, money = false) => { try { await fn(); done(m, money); } catch (e) { setErr(errText(e)); } };
 
   const toBody = (f: ReturnType<typeof blank>, submit?: boolean): ExpenseRequestBody => ({date: f.date, category: f.category, title: f.title.trim(), amount: Number(f.amount), note: f.note,
+    recipient_phone: f.recipient_phone, recipient_email: f.recipient_email,
     vehicle_reg: f.vehicle_reg, paid_to: f.paid_to, payment_method: f.payment_method, account_id: f.account_id ? Number(f.account_id) : null, reference: f.reference, submit});
   const fromReq = (r: ExpenseRequest) => ({date: r.date, category: r.category, title: r.title, amount: String(Number(r.amount)), note: r.note, vehicle_reg: r.vehicleReg, paid_to: r.paidTo,
+    recipient_phone: r.recipientPhone ?? '', recipient_email: r.recipientEmail ?? '',
     payment_method: r.paymentMethod, account_id: r.accountId ? String(r.accountId) : '', reference: r.reference});
   const open = form !== null || editing !== null;
   const f = form ?? (editing ? fromReq(editing) : blank());
@@ -101,7 +104,8 @@ export function ExpenseRequests({onMoney}: {onMoney?: () => void}) {
         <Field label="Title *"><Input value={cur.title} onChange={e => set('title', e.target.value)} /></Field>
         <Field label="Amount (৳) *"><Input type="number" min="0" step="0.01" value={cur.amount} onChange={e => set('amount', e.target.value)} /></Field>
         <Field label="Vehicle"><SmartSelect entity="vehicle" valueKey="registration" value={cur.vehicle_reg} onChange={v => set('vehicle_reg', v)}><option value="">General / office</option>{vehicles.map((v: any) => <option key={v.id} value={v.registration}>{v.registration}</option>)}</SmartSelect></Field>
-        <Field label="Paid to"><Input value={cur.paid_to} onChange={e => set('paid_to', e.target.value)} /></Field>
+        <Field label="Paid to"><Input value={cur.paid_to} onChange={e => setEdits({...cur, ...emptyContact, paid_to: e.target.value})} /></Field>
+        <RecipientContact value={cur} onChange={c => setEdits({...cur, ...c})} />
         <Field label="Payment method"><NativeSelect value={cur.payment_method} onChange={v => set('payment_method', v)}><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></NativeSelect></Field>
         <Field label="Pay from account"><SmartSelect value={cur.account_id} onChange={v => set('account_id', v)}><option value="">Choose at payment time</option>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</SmartSelect></Field>
         <Field label="Reference"><Input value={cur.reference} onChange={e => set('reference', e.target.value)} /></Field>
