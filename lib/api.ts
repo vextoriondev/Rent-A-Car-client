@@ -3,7 +3,13 @@ import {withBranch, setBranch} from './branch';
 import {currentMonthRange} from './clock';
 import {serverLanguage,t} from '@/lib/copy';
 
-export const apiMode = process.env.NEXT_PUBLIC_RENTFLOW_API_MODE !== '0';
+export const apiMode = process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_RENTFLOW_API_MODE !== '0';
+
+// Apply the same rule to the switcher and any saved workspace selection.
+export function visibleWorkspace(org: {name?: string}) {
+  return process.env.NODE_ENV !== 'production' ||
+    !/^(?:RentFlow Demo(?: \(old test data\))?|Tasin Enterprise \(Test\)|(?:Dummy|Demo|Sample) Data)$/i.test(org.name?.trim() || '');
+}
 
 export type LiveStore = Store & {
   backend: {
@@ -51,9 +57,13 @@ export function currentOrgId(): Promise<number> {
   if (!orgIdPromise) {
     orgIdPromise = fetch('/backend/me', {credentials: 'same-origin'})
       .then(r => (r.ok ? r.json() : null))
-      .then(me => Number(preferredOrg(me?.organizations)?.id) || 1)
-      .catch(() => 1);
-    orgIdPromise.then(id => { if (id === 1 && typeof window !== 'undefined') setTimeout(() => { orgIdPromise = null; }, 5000); });
+      .catch(() => null)
+      .then(me => {
+        const org = preferredOrg(me?.organizations);
+        if (!org && me?.organizations?.length) throw new ApiError(t('api.noRole'), 403);
+        return Number(org?.id) || 1;
+      });
+    orgIdPromise.then(id => { if (id === 1 && typeof window !== 'undefined') setTimeout(() => { orgIdPromise = null; }, 5000); }, () => { orgIdPromise = null; });
   }
   return orgIdPromise;
 }
@@ -61,10 +71,11 @@ export function resetOrgId() { orgIdPromise = null; }
 
 const ORG_KEY = 'tasin_org';
 /** The company the user picked, if they still belong to it; otherwise their first one. */
-function preferredOrg<T extends { id: number }>(orgs: T[] = []): T | undefined {
+function preferredOrg<T extends { id: number; name?: string }>(orgs: T[] = []): T | undefined {
+  const available = orgs.filter(visibleWorkspace);
   let chosen = 0;
   try { chosen = Number(window.localStorage.getItem(ORG_KEY)) || 0; } catch {}
-  return orgs.find(o => o.id === chosen) || orgs[0];
+  return available.find(o => o.id === chosen) || available[0];
 }
 /** Switch company and reload, so no screen keeps figures (or a branch filter) from the previous one. */
 export function chooseOrg(id: number) {

@@ -195,7 +195,7 @@ export function RentflowStoreProvider({children}:{children:ReactNode}){
   setSelected(null);setToast(t('storeContext.weWillTryTo'));
  };
 
- const resetDemo=()=>{setStore(structuredClone(seed));setToast(t('storeContext.theSampleDataIs'))};
+ const resetDemo=()=>{if(apiMode)return;setStore(structuredClone(seed));setToast(t('storeContext.theSampleDataIs'))};
 
  const signOut=()=>{if(apiMode)void logout().finally(()=>router.replace('/login'))};
 
