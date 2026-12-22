@@ -2,7 +2,10 @@
 import {SmartSelect} from '@/components/shared/smart-select';
 import {Kilometers} from '@/components/shared/kilometers';
 import {TripTimes,todayDhaka,displayTime} from '@/components/shared/trip-fields';
-import {useState,useMemo,useEffect} from 'react';
+import {useState,useMemo,useEffect,useContext} from 'react';
+import * as Office from '@/components/features/office/shared';
+import {SelectionPermissions as OfficeRights} from '@/components/shared/smart-select';
+
 import Link from 'next/link';
 import {AttachmentPanel} from '@/components/features/files/attachment-panel';
 import {Avatar,ProfilePhoto} from '@/components/features/files/profile-photo';
@@ -75,6 +78,8 @@ export default function DriversPage(){
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(10);
   const [addOpen,setAddOpen]=useState(false);
+  const [historyLines,setHistoryLines]=useState<Office.Opening[]>([]);
+  const allowHistory=useContext(OfficeRights).includes('drivers:approve');
   const [editOpen,setEditOpen]=useState(false);
   const [editDriver,setEditDriver]=useState<any>(null);
   const [panelRequest,setPanelRequest]=useState<'salary'|null>(null);
@@ -244,15 +249,18 @@ export default function DriversPage(){
       advance: newDriver.advance || '0',
       previous_salary_due: newDriver.prevSalary || '0',
       previous_fuel_gas_due: newDriver.prevFuelGas || '0',
+      openings: Office.payloadFor(historyLines),
     };
     try {
       const created: any = await createDriver(1, payload);
+      const evidenceError=await Office.linkOpenings('driver',created,historyLines);
+      setHistoryLines([]);
       const photoErr = await uploadPendingPhoto('driver', created?.id, newPhoto);
       setNewPhoto(null);
       loadData();
       setAddOpen(false);
       setNewDriver({name:'',phone:'',email:'',licenseNo:'',licenseType:'Professional',experience:'',address:'',salary:'',advance:'',prevSalary:'',prevFuelGas:'',joiningDate:new Date().toISOString().slice(0,10)});
-      showToast(photoErr ? `Driver ${payload.name} saved, but the picture failed: ${photoErr}` : `Driver ${payload.name} saved`);
+      showToast(evidenceError ? 'Saved. Review documents. '+evidenceError : photoErr ? `Driver ${payload.name} saved, but the picture failed: ${photoErr}` : `Driver ${payload.name} saved`);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Error saving driver');
     }
@@ -828,7 +836,8 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
       )}
 
       {activeDriver && (
-        <DriverFinancePanel driverId={activeDriver.id} driverName={activeDriver.name} request={panelRequest} onRequestHandled={()=>setPanelRequest(null)} onChanged={loadData}/>
+        <><a className={Office.link} href={'/drivers/balances/'+activeDriver.id}>Balances, payments &amp; documents</a>
+        <DriverFinancePanel driverId={activeDriver.id} driverName={activeDriver.name} request={panelRequest} onRequestHandled={()=>setPanelRequest(null)} onChanged={loadData}/></>
       )}
       </>
       )}
@@ -914,7 +923,7 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
 
       {/* Add Driver Modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:640,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Add New Driver</DialogTitle>
             <DialogDescription>Register a new driver into TASIN ENTERPRISE fleet management.</DialogDescription>
@@ -973,11 +982,14 @@ Joined during this month, full salary will be posted: ${midMonth.join(', ')}` : 
             <fieldset style={{border:'1px dashed #cbd5e1',borderRadius:10,padding:12}}>
               <legend style={{fontSize:12,fontWeight:700,color:'#475569',padding:'0 6px'}}>Previous dues (optional)</legend>
               <div className="form-grid">
+                {!historyLines.length&&<>
                 <label><span className="field-label">Previous advance due (৳)</span><Input type="number" min="0" step="0.01" value={newDriver.advance} onChange={e=>setNewDriver(f=>({...f,advance:e.target.value}))}/></label>
                 <label><span className="field-label">Previous salary due (৳)</span><Input type="number" min="0" step="0.01" value={newDriver.prevSalary} onChange={e=>setNewDriver(f=>({...f,prevSalary:e.target.value}))}/></label>
+                </>}
                 <label><span className="field-label">Previous fuel/gas due (৳)</span><Input type="number" min="0" step="0.01" value={newDriver.prevFuelGas} onChange={e=>setNewDriver(f=>({...f,prevFuelGas:e.target.value}))}/></label>
               </div>
             </fieldset>
+            {allowHistory&&!Number(newDriver.advance)&&!Number(newDriver.prevSalary)&&<Office.Openings value={historyLines} onChange={setHistoryLines}/>}
           </div>
 
           <DialogFooter>

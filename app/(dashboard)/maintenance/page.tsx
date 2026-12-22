@@ -2,6 +2,7 @@
 import {SmartSelect,SelectionPermissions} from '@/components/shared/smart-select';
 import {TripTimes, ReusableText, displayTime, todayDhaka} from '@/components/shared/trip-fields';
 import {useContext,useState, useEffect, useMemo} from 'react';
+import * as Office from '@/components/features/office/shared';
 import Link from 'next/link';
 import {
   fetchMaintenance,
@@ -58,6 +59,17 @@ export default function MaintenancePage(){
   const [garagesList, setGaragesList] = useState<any[]>([]);
   const [vehiclesList, setVehiclesList] = useState<any[]>([]);
   const [partsList, setPartsList] = useState<any[]>([]);
+  const [balances,setBalances]=useState<Office.Opening[]>([]);
+  const [garagePapers,setGaragePapers]=useState(Office.blankPapers);
+  const [jobPapers,setJobPapers]=useState(Office.blankPapers);
+  const [paymentPapers,setPaymentPapers]=useState(Office.blankPapers);
+  const [mechanic,setMechanic]=useState(''),[jobMechanic,setJobMechanic]=useState('');
+  const [items,setItems]=useState<Office.Item[]>([]);
+  const [filterBalance,setFilterBalance]=useState('');
+  const partners=garagesList.filter(g=>Office.matches(filterBalance,g));
+  const mechanics=[...garagesList,...maintenanceList].map(r=>r.mechanic).filter(Boolean);
+  const itemNames=[...partsList.map(p=>p.name),...maintenanceList.flatMap(j=>(j.items||[]).map((r:Office.Item)=>r.name))];
+  const permissions=useContext(SelectionPermissions);
   const [activeTab, setActiveTab] = useState<'overview' | 'spare_parts' | 'mobil_tracker'>('overview');
   const [loading, setLoading] = useState(true);
 
@@ -174,7 +186,8 @@ export default function MaintenancePage(){
       return;
     }
     try {
-      await createMaintenance(1, {
+      const saved=await createMaintenance(1, {
+        items, mechanic:jobMechanic,
         vehicle_reg: newMnt.vehicle_reg,
         garage_name: newMnt.garage_name,
         date:newMnt.date,started_at:newMnt.startedAt||null,ended_at:newMnt.endedAt||null,
@@ -187,9 +200,12 @@ export default function MaintenancePage(){
         expected_delivery:newMnt.expected_delivery||null,
         status: newMnt.status
       });
+      const warning=await Office.attach('maintenance',saved.id,jobPapers);
+      setJobPapers(Office.blankPapers());setItems([]);setJobMechanic('');
+      setNewMnt(m=>({...m,labour_cost:0,parts_cost:0,parts_details:'',problem_description:''}));
       loadData();
       setAddMntOpen(false);
-      showToast('Maintenance job scheduled successfully');
+      showToast(warning?'Job saved. Review files. '+warning:'Maintenance job scheduled successfully');
     } catch (e: any) {
       showToast(e?.message || 'Error scheduling maintenance');
     }
@@ -199,6 +215,7 @@ export default function MaintenancePage(){
     if (!editMnt) return;
     try {
       await updateMaintenance(1, editMnt.id, {
+        items:editMnt.items||[],mechanic:editMnt.mechanic||'',
         vehicle_reg: editMnt.vehicleReg,
         garage_name: editMnt.garageName,
         date:editMnt.date,started_at:editMnt.startedAt||null,ended_at:editMnt.endedAt||null,
@@ -238,11 +255,13 @@ export default function MaintenancePage(){
       return;
     }
     try {
-      await createGarage(1, newGarage);
+      const saved=await createGarage(1,{...newGarage,mechanic,openings:Office.payloadFor(balances)});
+      const warning=[await Office.linkOpenings('garage',saved,balances),await Office.attach('garage',saved.id,garagePapers)].filter(Boolean).join(' ');
+      setBalances([]);setGaragePapers(Office.blankPapers());setMechanic('');
       loadData();
       setAddGarageOpen(false);
       setNewGarage({ name: '', contact_person: '', mobile: '', email: '', address: 'Dhaka', garage_type: 'General', status: 'Active' });
-      showToast(`Garage ${newGarage.name} registered successfully`);
+      showToast(warning?'Garage saved. Review files. '+warning:`Garage ${newGarage.name} registered successfully`);
     } catch (e: any) {
       showToast(e?.message || 'Error registering garage');
     }
@@ -276,19 +295,21 @@ export default function MaintenancePage(){
   async function handleRecordGaragePayout() {
     if (!targetGarage || payAmount <= 0) return;
     try {
-      await recordGaragePayment(1, targetGarage.id, {
+      const saved=await recordGaragePayment(1, targetGarage.id, {
         amount: payAmount,
         payment_method: payMethod,
         reference: payRef,
         note: payNote
       });
+      const warning=await Office.attach('garage',targetGarage.id,paymentPapers,saved.entryId);
+      setPaymentPapers(Office.blankPapers());
       loadData();
       setPayGarageOpen(false);
       setTargetGarage(null);
       setPayAmount(0);
       setPayRef('');
       setPayNote('');
-      showToast(`Paid ৳ ${payAmount.toLocaleString()} to ${targetGarage.name}`);
+      showToast(warning?'Payment saved. Review files. '+warning:`Paid ৳ ${payAmount.toLocaleString()} to ${targetGarage.name}`);
     } catch (e: any) {
       showToast(e?.message || 'Error recording garage payment');
     }
@@ -507,7 +528,7 @@ export default function MaintenancePage(){
                     <tr key={r.id || i} style={{borderBottom:'1px solid #f8fafc',height:42}}>
                       <td style={{padding:'0 8px',fontWeight:700,color:'#0f172a'}}>{r.vehicleReg}</td>
                       <td style={{padding:'0 8px',color:'#475569'}}>{r.purpose || r.serviceType}</td>
-                      <td style={{padding:'0 8px',color:'#64748b'}}>{r.garageName}</td>
+                      <td style={{padding:'0 8px',color:'#64748b'}}>{r.garageId?<Office.GarageLink id={r.garageId} name={r.garageName}/>:r.garageName}</td>
                       <td style={{padding:'0 8px',color:'#64748b'}}>{displayTime(r.startedAt)||r.date} {r.endedAt && ' – '+displayTime(r.endedAt)}</td>
                       <td style={{padding:'0 8px',fontWeight:700,color:'#0f172a'}}>{fmt(r.totalCost)}</td>
                       <td style={{padding:'0 8px'}}>
@@ -606,11 +627,13 @@ export default function MaintenancePage(){
 
       {/* ─── Row 3: Garages & Outstanding Bills Directory ─── */}
       <Card style={{padding:16,borderRadius:12,background:'#fff',border:'1px solid #e2e8f0'}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8,marginBottom:12}}>
           <h3 style={{fontSize:14,fontWeight:750,color:'#0f172a',margin:0,display:'flex',alignItems:'center',gap:6}}>
             <Building2 size={16} color="#9333ea"/> Partner Garages & Outstanding Bills ({garagesList.length})
           </h3>
           <Button size="sm" variant="outline" onClick={() => setAddGarageOpen(true)}>+ Register New Garage</Button>
+          <Office.BalanceFilter value={filterBalance} onChange={setFilterBalance}/>
+          {permissions.includes('maintenance:export')&&<Office.GarageExports list={partners}/>}
         </div>
 
         <div style={{overflowX:'auto'}}>
@@ -624,18 +647,19 @@ export default function MaintenancePage(){
                 <th style={{padding:'0 12px'}}>Total Bill</th>
                 <th style={{padding:'0 12px'}}>Total Paid</th>
                 <th style={{padding:'0 12px'}}>Due Amount</th>
+                <th style={{padding:'0 12px'}}>Receivable</th>
                 <th style={{padding:'0 12px',textAlign:'center'}}>Action</th>
               </tr>
             </thead>
             <tbody>
-              {garagesList.length === 0 ? (
+              {partners.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{padding:'20px 12px',textAlign:'center',color:'#94a3b8'}}>No garages registered yet. Click &quot;Register New Garage&quot; to add one.</td>
+                  <td colSpan={9} style={{padding:'20px 12px',textAlign:'center',color:'#94a3b8'}}>No matching garages.</td>
                 </tr>
               ) : (
-                garagesList.map((g, i) => (
+                partners.map((g, i) => (
                   <tr key={g.id || i} style={{borderBottom:'1px solid #f8fafc',height:42}}>
-                    <td style={{padding:'0 12px',fontWeight:700,color:'#0f172a'}}>{g.name}{g.status === 'Inactive' ? ' (inactive)' : ''}</td>
+                    <td style={{padding:'0 12px',fontWeight:700,color:'#0f172a'}}><Office.GarageLink id={g.id} name={g.name}/>{g.status === 'Inactive' ? ' (inactive)' : ''}</td>
                     <td style={{padding:'0 12px',color:'#475569'}}>{g.contactPerson || 'N/A'}</td>
                     <td style={{padding:'0 12px',color:'#475569'}}>{g.mobile}</td>
                     <td style={{padding:'0 12px'}}>
@@ -648,13 +672,14 @@ export default function MaintenancePage(){
                     <td style={{padding:'0 12px',fontWeight:700,color: g.due > 0 ? '#ef4444' : '#16a34a'}}>
                       {fmt(g.due)}
                     </td>
+                    <td className="px-3 text-green-700">{fmt(g.receivable||0)}</td>
                     <td style={{padding:'0 12px'}}>
                       <div style={{display:'flex',justifyContent:'center',gap:6}}>
                         <Button
                           size="sm"
                           style={{height:28,fontSize:11,background:'#10b981',display:'flex',alignItems:'center',gap:4}}
                           onClick={() => {
-                            setTargetGarage(g);
+                            setTargetGarage(g);setPaymentPapers(Office.blankPapers());
                             setPayAmount(g.due > 0 ? g.due : 5000);
                             setPayGarageOpen(true);
                           }}
@@ -907,7 +932,7 @@ export default function MaintenancePage(){
 
       {/* ─── Schedule Maintenance Modal ─── */}
       <Dialog open={addMntOpen} onOpenChange={setAddMntOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:720,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Schedule Vehicle Maintenance</DialogTitle>
             <DialogDescription>Log a repair, overhaul, or routine oil change.</DialogDescription>
@@ -928,7 +953,7 @@ export default function MaintenancePage(){
 
               <label>
                 <span className="field-label">Garage Partner *</span>
-                <SmartSelect entity="garage" onCreated={loadData} valueKey="name" value={newMnt.garage_name} onChange={v => setNewMnt(m => ({ ...m, garage_name: v }))} placeholder="Select Garage">
+                <SmartSelect entity="garage" onCreated={loadData} valueKey="name" value={newMnt.garage_name} onChange={v => {setNewMnt(m => ({ ...m, garage_name: v }));setJobMechanic(garagesList.find(g=>g.name===v)?.mechanic||'')}} placeholder="Select Garage">
                     {garagesList.map(g => (
                       <option key={g.id} value={g.name}>{g.name}</option>
                     ))}
@@ -968,12 +993,12 @@ export default function MaintenancePage(){
 
               <label>
                 <span className="field-label">Labour Cost (৳)</span>
-                <Input type="number" value={newMnt.labour_cost} onChange={e => setNewMnt(m => ({ ...m, labour_cost: Number(e.target.value) }))}/>
+                <Input disabled={!!items.length} type="number" value={newMnt.labour_cost} onChange={e => setNewMnt(m => ({ ...m, labour_cost: Number(e.target.value) }))}/>
               </label>
 
               <label>
                 <span className="field-label">Parts Cost (৳)</span>
-                <Input type="number" value={newMnt.parts_cost} onChange={e => setNewMnt(m => ({ ...m, parts_cost: Number(e.target.value) }))}/>
+                <Input disabled={!!items.length} type="number" value={newMnt.parts_cost} onChange={e => setNewMnt(m => ({ ...m, parts_cost: Number(e.target.value) }))}/>
               </label>
             </div>
 
@@ -986,6 +1011,9 @@ export default function MaintenancePage(){
               <span className="field-label">Parts Replaced / Details</span>
               <ReusableText placeholder="Parts or supplies" values={[...partsList.map(p=>p.name),...maintenanceList.map(m=>m.partsDetails)]} value={newMnt.parts_details} onChange={parts_details=>setNewMnt(m=>({...m,parts_details}))}/>
             </label>
+            <Office.Pick title="Mechanic" custom options={mechanics} value={jobMechanic} onChange={setJobMechanic}/>
+            <Office.RepairItems value={items} onChange={setItems} names={itemNames}/>
+            <Office.PapersInput value={jobPapers} onChange={setJobPapers}/>
           </div>
 
           <DialogFooter>
@@ -997,7 +1025,7 @@ export default function MaintenancePage(){
 
       {/* ─── Edit / Update Maintenance Modal ─── */}
       <Dialog open={editMntOpen} onOpenChange={setEditMntOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:720,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Update Maintenance Job</DialogTitle>
             <DialogDescription>Modify job costs or mark status as Completed / Delivered.</DialogDescription>
@@ -1010,12 +1038,12 @@ export default function MaintenancePage(){
               <div className="form-grid">
                 <label>
                   <span className="field-label">Labour Cost (৳)</span>
-                  <Input type="number" value={editMnt.labourCost} onChange={e => setEditMnt((m: any) => ({ ...m, labourCost: Number(e.target.value) }))}/>
+                  <Input disabled={!!editMnt.items?.length} type="number" value={editMnt.labourCost} onChange={e => setEditMnt((m: any) => ({ ...m, labourCost: Number(e.target.value) }))}/>
                 </label>
 
                 <label>
                   <span className="field-label">Parts Cost (৳)</span>
-                  <Input type="number" value={editMnt.partsCost} onChange={e => setEditMnt((m: any) => ({ ...m, partsCost: Number(e.target.value) }))}/>
+                  <Input disabled={!!editMnt.items?.length} type="number" value={editMnt.partsCost} onChange={e => setEditMnt((m: any) => ({ ...m, partsCost: Number(e.target.value) }))}/>
                 </label>
 
                 <label>
@@ -1059,6 +1087,8 @@ export default function MaintenancePage(){
                 <span className="field-label">Work Details / Parts Used</span>
                 <ReusableText placeholder="Parts or supplies" values={[...partsList.map(p=>p.name),...maintenanceList.map(m=>m.partsDetails)]} value={editMnt.partsDetails||''} onChange={partsDetails=>setEditMnt({...editMnt,partsDetails})}/>
               </label>
+              <Office.Pick title="Mechanic" custom options={mechanics} value={editMnt.mechanic||''} onChange={mechanic=>setEditMnt({...editMnt,mechanic})}/>
+              <Office.RepairItems value={editMnt.items||[]} onChange={items=>setEditMnt({...editMnt,items})} names={itemNames}/>
             </div>
           )}
 
@@ -1073,7 +1103,7 @@ export default function MaintenancePage(){
 
       {/* ─── Add Garage Modal ─── */}
       <Dialog open={addGarageOpen} onOpenChange={setAddGarageOpen}>
-        <DialogContent style={{maxWidth:500}}>
+        <DialogContent style={{maxWidth:640,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Register Partner Garage</DialogTitle>
             <DialogDescription>Add a vehicle workshop or servicing partner to TASIN ENTERPRISE.</DialogDescription>
@@ -1117,6 +1147,9 @@ export default function MaintenancePage(){
               <span className="field-label">Workshop Address</span>
               <Input placeholder="Tejgaon Industrial Area, Dhaka" value={newGarage.address} onChange={e => setNewGarage(g => ({ ...g, address: e.target.value }))}/>
             </label>
+            <Office.Pick title="Mechanic" custom options={mechanics} value={mechanic} onChange={setMechanic}/>
+            {permissions.includes('maintenance:approve')&&<Office.Openings value={balances} onChange={setBalances}/>}
+            <Office.PapersInput value={garagePapers} onChange={setGaragePapers}/>
           </div>
 
           <DialogFooter>
@@ -1128,7 +1161,7 @@ export default function MaintenancePage(){
 
       {/* ─── Record Garage Payment Modal ─── */}
       <Dialog open={payGarageOpen} onOpenChange={setPayGarageOpen}>
-        <DialogContent style={{maxWidth:500}}>
+        <DialogContent style={{maxWidth:640,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Disburse Garage Payment</DialogTitle>
             <DialogDescription>Record payment for {targetGarage?.name} (Outstanding Due: {fmt(targetGarage?.due ?? 0)}).</DialogDescription>
@@ -1161,6 +1194,7 @@ export default function MaintenancePage(){
               <span className="field-label">Payment Notes</span>
               <Input placeholder="Periodic bill clearance note" value={payNote} onChange={e => setPayNote(e.target.value)}/>
             </label>
+            <Office.PapersInput value={paymentPapers} onChange={setPaymentPapers}/>
           </div>
 
           <DialogFooter>

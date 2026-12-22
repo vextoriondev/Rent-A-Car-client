@@ -161,7 +161,7 @@ function ContactsCard({s, onSaved, toast}: CardProps) {
   );
 }
 
-const ROLE_ROWS: [string, string][] = [['driver', 'Driver'], ['owner', 'Owner'], ['client', 'Client'], ['vendor', 'Garage / vendor'], ['admin', 'Admin']];
+const ROLE_ROWS: [string, string][] = [['driver', 'Driver'], ['owner', 'Owner'], ['client', 'Client'], ['vendor', 'Garage / vendor'], ['employee', 'Employee'], ['admin', 'Admin']];
 const CATEGORY_ROWS: [string, string, string][] = [
   ['fuel', 'Fuel and gas transactions', 'Petrol, diesel, gas and CNG payments.'],
   ['custom', 'Custom transactions', 'Custom debit and credit entries.'],

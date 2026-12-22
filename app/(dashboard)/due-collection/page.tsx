@@ -1,5 +1,7 @@
 "use client";
+import Link from 'next/link';
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
+import * as Office from '@/components/features/office/shared';
 import {useState, useMemo, useEffect} from 'react';
 import {CircleDollarSign, AlertCircle, TrendingDown, Wrench, UserRound, CheckCircle2, ChevronUp, ChevronDown, ChevronsUpDown, ArrowUpRight, PhoneCall, History} from 'lucide-react';
 import {fetchDueCollection, recordClientCollection, recordOwnerPayment, recordDriverPayment, recordGaragePayment, fetchDueFollowUps, createDueFollowUp, updateDueFollowUpStatus} from '@/lib/api';
@@ -50,6 +52,7 @@ interface DriverDue {
 }
 
 interface GarageDue {
+  receivable:number;
   id: string;
   name: string;
   contactPerson: string;
@@ -122,8 +125,9 @@ function PaymentModal({
 }: {
   target: ModalTarget;
   onClose: () => void;
-  onConfirm: (form: PaymentForm, amount: number) => Promise<string | null>;
+  onConfirm: (form: PaymentForm, amount: number, files:Office.Papers) => Promise<string | null>;
 }) {
+  const [files,setFiles]=useState(Office.blankPapers);
   const [form, setForm] = useState<PaymentForm>({
     date: today(),
     amount: target
@@ -170,7 +174,7 @@ function PaymentModal({
     if (!form.date) {setError('Collection date is required.'); return;}
     setError('');
     setBusy(true);
-    const err = await onConfirm(form, amt);   // success is shown only after the server accepted the payment
+    const err = await onConfirm(form, amt, files);   // success is shown only after the server accepted the payment
     setBusy(false);
     if (err) {setError(err); return;}
     setSuccess(true);
@@ -195,7 +199,7 @@ function PaymentModal({
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{modalTitle}</DialogTitle>
           <p style={{fontSize:12, color:'#78898e', margin:0}}>{partyName}</p>
@@ -265,6 +269,7 @@ function PaymentModal({
           )}
         </div>
 
+        {target.kind==='garage'&&<Office.PapersInput value={files} onChange={setFiles}/>}
         {target && <NotifyPreview role={target.kind === 'garage' ? 'vendor' : target.kind === 'client' ? 'client' : target.kind} id={target.row.id}/>}
         <DialogFooter showCloseButton>
           <Button onClick={handleSubmit} style={{background:'#215b70'}}>
@@ -605,14 +610,15 @@ function DriverTab({rows, onAction, onFollowUp}: {rows: DriverDue[]; onAction: (
 // ─── Tab 4: Garage Payable ────────────────────────────────────────────────────
 
 function GarageTab({rows, onAction, onFollowUp}: {rows: GarageDue[]; onAction: (row: GarageDue) => void; onFollowUp?: (row: GarageDue, kind: string) => void}) {
+  const [balance,setBalance]=useState('');
   const [q, setQ] = useState('');
   const sort = useSortState('name');
 
   const filtered = useMemo(() => {
-    let r = rows.filter(g =>
+    let r = rows.filter(g => Office.matches(balance,g)&&(
       g.name.toLowerCase().includes(q.toLowerCase()) ||
       g.garageType.toLowerCase().includes(q.toLowerCase())
-    );
+    ));
     return [...r].sort((a, b) => {
       const mult = sort.dir === 'asc' ? 1 : -1;
       if (sort.col === 'name')      return mult * a.name.localeCompare(b.name);
@@ -620,12 +626,13 @@ function GarageTab({rows, onAction, onFollowUp}: {rows: GarageDue[]; onAction: (
       if (sort.col === 'remaining') return mult * (a.remaining - b.remaining);
       return 0;
     });
-  }, [rows, q, sort.col, sort.dir]);
+  }, [balance, rows, q, sort.col, sort.dir]);
 
   return (
     <>
       <div className="toolbar">
         <Input placeholder="Search garage…" value={q} onChange={e => setQ(e.target.value)} style={{maxWidth:280}}/>
+        <Office.BalanceFilter value={balance} onChange={setBalance}/>
         <span style={{marginLeft:'auto', fontSize:12, color:'#78898e'}}>{filtered.length} garage(s)</span>
       </div>
       <Card style={{overflowX:'auto'}}>
@@ -645,7 +652,7 @@ function GarageTab({rows, onAction, onFollowUp}: {rows: GarageDue[]; onAction: (
             {filtered.map(row => (
               <tr key={row.id} className="click-row">
                 <td data-slot="table-cell">
-                  <b>{row.name}</b>
+                  <Office.GarageLink id={row.id} name={row.name}/>
                   <small>{row.contactPerson} · {row.mobile}</small>
                 </td>
                 <td data-slot="table-cell">
@@ -655,6 +662,7 @@ function GarageTab({rows, onAction, onFollowUp}: {rows: GarageDue[]; onAction: (
                 <td data-slot="table-cell" className="nums" style={{color:'#328562'}}>৳{row.paid.toLocaleString('en-US')}</td>
                 <td data-slot="table-cell" className="nums due">
                   {row.remaining > 0 ? `৳${row.remaining.toLocaleString('en-US')}` : <span style={{color:'#9aa6a9'}}>—</span>}
+                  {row.receivable>0&&<small className="block text-green-700">Receivable ৳{row.receivable}</small>}
                 </td>
                 <td data-slot="table-cell">
                   {row.remaining === 0
@@ -699,6 +707,7 @@ export default function DueCollectionPage() {
   const [owners,   setOwners]   = useState<OwnerDue[]>([]);
   const [drivers,  setDrivers]  = useState<DriverDue[]>([]);
   const [garages,  setGarages]  = useState<GarageDue[]>([]);
+  const [employees,setEmployees]=useState<{id:string;name:string;payable:number;receivable:number}[]|null>(null);
   const [loading,  setLoading]  = useState(true);
   const [modal,    setModal]    = useState<ModalTarget>(null);
 
@@ -720,6 +729,7 @@ export default function DueCollectionPage() {
         setOwners(Array.isArray(data.owners) ? data.owners : []);
         setDrivers(Array.isArray(data.drivers) ? data.drivers : []);
         setGarages(Array.isArray(data.garages) ? data.garages : []);
+        setEmployees(Array.isArray(data.employees)?data.employees:null);
       }
     }).catch((err) => {
       console.error('Failed to load dues:', err);
@@ -737,17 +747,23 @@ export default function DueCollectionPage() {
   const ownerPayable       = owners.reduce((s, o) => s + o.remaining, 0);
   const driverPayable      = drivers.reduce((s, d) => s + d.remaining, 0);
   const garagePayable      = garages.reduce((s, g) => s + g.remaining, 0);
-  const totalOverdue       = customerReceivable + ownerPayable + driverPayable + garagePayable;
+  const employeeDue=(employees||[]).reduce((sum,e)=>sum+e.payable+e.receivable,0);
+  const garageReceivable=garages.reduce((sum,g)=>sum+(g.receivable||0),0);
+  const totalOverdue=customerReceivable+ownerPayable+driverPayable+garagePayable+garageReceivable+employeeDue;
 
   // ── Payment handlers ────────────────────────────────────────────────────────
-  async function handlePayment(form: PaymentForm, amount: number): Promise<string | null> {
+  async function handlePayment(form: PaymentForm, amount: number, files:Office.Papers): Promise<string | null> {
     if (!modal) return 'Nothing selected';
     const body = {amount, payment_method: form.method, reference: form.reference, note: form.note, date: form.date};
     try {
       if (modal.kind === 'client') await recordClientCollection(1, modal.row.id, body);
       else if (modal.kind === 'owner') await recordOwnerPayment(1, modal.row.id, body);
       else if (modal.kind === 'driver') await recordDriverPayment(1, modal.row.id, body);
-      else await recordGaragePayment(1, modal.row.id, body);
+      else {
+        const saved=await recordGaragePayment(1,modal.row.id,body);
+        const warning=await Office.attach('garage',modal.row.id,files,saved.entryId);
+        if(warning)window.alert('Payment recorded. Review files. '+warning);
+      }
       await loadDues();   // balances always come from the server
       return null;
     } catch (e: any) {
@@ -870,7 +886,7 @@ export default function DueCollectionPage() {
           <strong className="nums" style={{fontSize:22, color: totalOverdue > 0 ? '#a05048' : '#328562'}}>
             ৳{totalOverdue.toLocaleString('en-US')}
           </strong>
-          <small>Net across all parties</small>
+          <small>Payables and receivables combined</small>
         </Card>
       </div>
 
@@ -901,6 +917,7 @@ export default function DueCollectionPage() {
               </span>
             )}
           </TabsTrigger>
+          {employees&&<TabsTrigger value="employees">Employee balances</TabsTrigger>}
           <TabsTrigger value="garage">
             Garage Payable
             {garagePayable > 0 && (
@@ -936,6 +953,11 @@ export default function DueCollectionPage() {
           />
         </TabsContent>
 
+        {employees&&<TabsContent value="employees">
+          <Office.Table title="Employee balances" columns={['Employee','Salary payable','Advance due']}
+            rows={employees.map(e=>[e.name,e.payable,e.receivable])}
+            first={i=><Link className={Office.link} href={Office.routes.employee+'/'+employees[i].id}>{employees[i].name}</Link>}/>
+        </TabsContent>}
         <TabsContent value="garage">
           <GarageTab
             rows={garages}
@@ -947,7 +969,7 @@ export default function DueCollectionPage() {
 
       {/* ── Payment Modal ──────────────────────────────────────────────────── */}
       <PaymentModal
-        target={modal}
+        key={modal?modal.kind+modal.row.id:'closed'} target={modal}
         onClose={() => setModal(null)}
         onConfirm={handlePayment}
       />

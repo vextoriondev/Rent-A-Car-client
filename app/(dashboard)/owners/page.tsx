@@ -1,7 +1,10 @@
 "use client";
 import {SmartSelect} from '@/components/shared/smart-select';
 import {NotifyPreview} from '@/components/features/notify/payment-notify';
-import {useState,useMemo,useEffect} from 'react';
+import {useState,useMemo,useEffect,useContext} from 'react';
+import * as Office from '@/components/features/office/shared';
+import {SelectionPermissions as OfficeRights} from '@/components/shared/smart-select';
+
 import Link from 'next/link';
 import {PartyFinancePanel} from '@/components/features/finance/party-finance-panel';
 import {OpeningBalanceFields,blankOpening,openingPayload,type OpeningValue} from '@/components/features/finance/opening-balance';
@@ -76,6 +79,8 @@ export default function OwnersPage(){
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(10);
   const [addOpen,setAddOpen]=useState(false);
+  const [historyLines,setHistoryLines]=useState<Office.Opening[]>([]);
+  const allowHistory=useContext(OfficeRights).includes('owners:approve');
   const [opening,setOpening]=useState<OpeningValue>(blankOpening('payable'));
   const [newOwner,setNewOwner]=useState({name:'',phone:'',cars:1,rent:55000,nid:'',address:'',bank:'',email:''});
   const [editOpen, setEditOpen] = useState(false);
@@ -171,16 +176,19 @@ export default function OwnersPage(){
       email: newOwner.email,
       bank_name: newOwner.bank,
       ...openingPayload(opening),
+      openings: Office.payloadFor(historyLines),
     };
     try {
       const created: any = await createOwner(1, payload);
+      const evidenceError=await Office.linkOpenings('owner',created,historyLines);
+      setHistoryLines([]);
       const photoErr = await uploadPendingPhoto('owner', created?.id, newPhoto);
       setNewPhoto(null);
       loadData();
       setAddOpen(false);
       setNewOwner({name:'',phone:'',cars:1,rent:55000,nid:'',address:'',bank:'',email:''});
       setOpening(blankOpening('payable'));
-      showToast(photoErr ? `Owner ${payload.name} saved, but the picture failed: ${photoErr}` : `Owner ${payload.name} saved`);
+      showToast(evidenceError ? 'Saved. Review documents. '+evidenceError : photoErr ? `Owner ${payload.name} saved, but the picture failed: ${photoErr}` : `Owner ${payload.name} saved`);
     } catch (e) {
       showToast(errText(e));
     }
@@ -609,7 +617,8 @@ export default function OwnersPage(){
       )}
 
       {activeOwner && (
-        <PartyFinancePanel kind="owner" partyId={activeOwner.id} partyName={activeOwner.name} onChanged={loadData}/>
+        <><a className={Office.link} href={'/owners/balances/'+activeOwner.id}>Balances, payments &amp; documents</a>
+        <PartyFinancePanel kind="owner" partyId={activeOwner.id} partyName={activeOwner.name} onChanged={loadData}/></>
       )}
 
       {/* Edit Owner Modal */}
@@ -722,7 +731,7 @@ export default function OwnersPage(){
 
       {/* Add Owner Modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:640,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Add New Vehicle Owner</DialogTitle>
             <DialogDescription>Fill out the owner particulars to register a new vehicle partner.</DialogDescription>
@@ -767,7 +776,8 @@ export default function OwnersPage(){
               <Input placeholder="Mirpur, Dhaka" value={newOwner.address} onChange={e=>setNewOwner(f=>({...f,address:e.target.value}))}/>
             </label>
 
-            <OpeningBalanceFields kind="owner" value={opening} onChange={setOpening}/>
+            {!historyLines.length&&<OpeningBalanceFields kind="owner" value={opening} onChange={setOpening}/>}
+            {allowHistory&&!Number(opening.amount)&&<Office.Openings value={historyLines} onChange={setHistoryLines}/>}
           </div>
 
           <DialogFooter>

@@ -38,4 +38,4 @@ export const STATUS_TEXT: Record<string, {label: string; cls: string}> = {
   unknown: {label: 'Delivery unknown', cls: 'bg-orange-100 text-orange-800'},
   cancelled: {label: 'Cancelled before sending', cls: 'bg-slate-100 text-slate-700'},
 };
-export const ROLE_TEXT: Record<string, string> = {driver: 'Driver', owner: 'Owner', client: 'Client', vendor: 'Garage / vendor', admin: 'Admin'};
+export const ROLE_TEXT: Record<string, string> = {driver: 'Driver', owner: 'Owner', client: 'Client', vendor: 'Garage / vendor', employee: 'Employee', admin: 'Admin'};

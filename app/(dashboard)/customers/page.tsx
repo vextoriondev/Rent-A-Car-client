@@ -1,5 +1,8 @@
 "use client";
-import {useState,useMemo,useEffect} from 'react';
+import {useState,useMemo,useEffect,useContext} from 'react';
+import * as Office from '@/components/features/office/shared';
+import {SelectionPermissions as OfficeRights} from '@/components/shared/smart-select';
+
 import Link from 'next/link';
 import {PartyFinancePanel} from '@/components/features/finance/party-finance-panel';
 import {OpeningBalanceFields,blankOpening,openingPayload,type OpeningValue} from '@/components/features/finance/opening-balance';
@@ -62,6 +65,8 @@ export default function CustomersPage(){
 
   // Modal states
   const [addOpen,setAddOpen]=useState(false);
+  const [historyLines,setHistoryLines]=useState<Office.Opening[]>([]);
+  const allowHistory=useContext(OfficeRights).includes('clients:approve');
   const [editOpen,setEditOpen]=useState(false);
   const [deleteOpen,setDeleteOpen]=useState(false);
   const [colOpen,setColOpen]=useState(false);
@@ -201,13 +206,16 @@ export default function CustomersPage(){
       trade_license: formClient.tradeLicense.trim(),
       status: formClient.status,
       ...openingPayload(opening),
+      openings: Office.payloadFor(historyLines),
     };
     try {
-      await createClient(1, payload);
+      const created = await createClient(1, payload);
+      const evidenceError=await Office.linkOpenings('client',created,historyLines);
+      setHistoryLines([]);
       loadData();
       setAddOpen(false);
       setOpening(blankOpening('receivable'));
-      showToast(`Client ${payload.name} created successfully`);
+      showToast(evidenceError ? 'Saved. Review documents. '+evidenceError : `Client ${payload.name} created successfully`);
     } catch (e) {
       showToast(errText(e));
     }
@@ -671,7 +679,8 @@ export default function CustomersPage(){
       </div>
 
       {activeClient && (
-        <PartyFinancePanel kind="customer" partyId={activeClient.id} partyName={activeClient.name} onChanged={loadData}/>
+        <><a className={Office.link} href={'/customers/balances/'+activeClient.id}>Balances, payments &amp; documents</a>
+        <PartyFinancePanel kind="customer" partyId={activeClient.id} partyName={activeClient.name} onChanged={loadData}/></>
       )}
 
       {/* ─── Collect Due Modal ─── */}
@@ -740,7 +749,7 @@ export default function CustomersPage(){
 
       {/* ─── Add Client Modal ─── */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent style={{maxWidth:560}}>
+        <DialogContent style={{maxWidth:640,maxHeight:'92dvh',overflowY:'auto'}}>
           <DialogHeader>
             <DialogTitle>Add New Client / Corporate Partner</DialogTitle>
             <DialogDescription>Register a new client organisation or individual account.</DialogDescription>
@@ -815,7 +824,8 @@ export default function CustomersPage(){
               />
             </label>
 
-            <OpeningBalanceFields kind="customer" value={opening} onChange={setOpening}/>
+            {!historyLines.length&&<OpeningBalanceFields kind="customer" value={opening} onChange={setOpening}/>}
+            {allowHistory&&!Number(opening.amount)&&<Office.Openings value={historyLines} onChange={setHistoryLines}/>}
           </div>
 
           <DialogFooter>

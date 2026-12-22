@@ -12,7 +12,7 @@ export type FileLimits = {maxImageBytes: number; maxPdfBytes: number; maxDocByte
 export type UploadResult = {items: AttachmentItem[]; errors: {fileName: string; code: string; message: string; status: number}[]};
 
 /** Route prefix of every entity the server accepts files for. */
-export const ENTITY_PREFIX = {owner: 'tasin-owners', driver: 'tasin-drivers', client: 'tasin-clients', vehicle: 'tasin-vehicles', agreement: 'tasin-agreements', maintenance: 'tasin-maintenance', transaction: 'tasin-transactions', expense_request: 'expense-requests'} as const;
+export const ENTITY_PREFIX = {employee: 'employees', supplier: 'suppliers', garage: 'tasin-garages', owner: 'tasin-owners', driver: 'tasin-drivers', client: 'tasin-clients', vehicle: 'tasin-vehicles', agreement: 'tasin-agreements', maintenance: 'tasin-maintenance', transaction: 'tasin-transactions', expense_request: 'expense-requests'} as const;
 export type EntityType = keyof typeof ENTITY_PREFIX;
 
 export const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -72,13 +72,14 @@ export async function shrinkPhoto(f: File, maxSide = 2400): Promise<File> {
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 
 /** Multipart upload with progress. One Idempotency-Key per batch, so a retry after a network drop never creates duplicates. */
-export async function uploadFiles(entity: EntityType, id: number | string, files: File[], opts: {kind?: FileKind; category?: string; description?: string; onProgress?: (pct: number) => void; key?: string} = {}): Promise<UploadResult> {
+export async function uploadFiles(entity: EntityType, id: number | string, files: File[], opts: {entryId?: number; kind?: FileKind; category?: string; description?: string; onProgress?: (pct: number) => void; key?: string} = {}): Promise<UploadResult> {
   const orgId = await currentOrgId();
   try { await fetch('/backend/csrf', {credentials: 'same-origin'}); } catch { /* the cookie may already exist */ }
   const form = new FormData();
   files.forEach(f => form.append('files', f, f.name));
   form.append('kind', opts.kind || 'document');
   form.append('category', opts.category || '');
+  if (opts.entryId) form.append('entry_id', String(opts.entryId));
   form.append('description', opts.description || '');
   return new Promise<UploadResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
