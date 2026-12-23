@@ -4,7 +4,7 @@ import { Eye, EyeOff, Send, Save, PlugZap, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { fetchSmsConfig, saveSmsConfig, checkSmsConnection, sendTestSms } from '@/lib/api';
+import { apiRequest, fetchSmsConfig, saveSmsConfig, checkSmsConnection, sendTestSms } from '@/lib/api';
 import type { SmsConfig } from './sms-types';
 
 const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
@@ -12,6 +12,90 @@ const MODES: { id: SmsConfig['mode']; title: string; text: string }[] = [
   { id: 'test', title: 'Test Mode', text: 'Controlled testing. SMS go only to the test number or to numbers you approve below, and email only to the test address. SMS are limited to the request cap.' },
   { id: 'live', title: 'Live Recipient Mode', text: 'Drivers, owners, clients and garages receive their own messages on their registered contacts. An administrator must enable and confirm live delivery.' },
 ];
+
+type Totals = { sent: number; delivered: number; segments: number; cost: string; estimated: number };
+type Usage = {
+  balance: string | null; balanceSource: 'verified' | 'cached' | 'estimated' | 'unavailable';
+  verifiedAt: string | null; rate: string | null; masking: 'masking' | 'non-masking' | 'pending';
+  today: Totals; month: Totals; total: Totals;
+};
+
+const bdt = (amount: string | null) => amount == null ? '—' :
+  '৳' + Number(amount).toLocaleString('en-BD', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+
+function SmsUsagePanel({orgId, cfg}: {orgId: number; cfg: SmsConfig}) {
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true, loading = false;
+    async function update(refresh: boolean) {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const data: Usage = await apiRequest(`/orgs/${orgId}/tasin-settings/sms/usage?refresh=${refresh}`);
+        if (active) { setUsage(data); setFailed(false); }
+      } catch {
+        if (active) setFailed(true);
+      } finally { loading = false; }
+    }
+    const opened = () => void update(true);
+    opened();
+    const timer = window.setInterval(() => void update(false), 30000);
+    document.addEventListener('visibilitychange', opened);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', opened);
+    };
+  }, [orgId, cfg]);
+
+  const conn = cfg.connection;
+  const timestamp = usage?.verifiedAt && new Date(usage.verifiedAt).toLocaleString('en-GB', {
+    timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  });
+  const balanceLabel = {verified: 'Verified by Alpha', cached: 'Last verified', estimated: 'Estimated from', unavailable: 'Unavailable'};
+  const modeLabel = {masking: 'Masking', 'non-masking': 'Non-Masking', pending: 'Masking approval required'};
+
+  return <section aria-label="SMS usage" className="space-y-3 border-t border-slate-100 pt-4 text-xs">
+    {failed && <p role="alert" className="text-amber-800">SMS statistics could not be refreshed.{usage && ' Showing the last available figures.'}</p>}
+    {!usage && !failed && <p role="status" className="text-slate-500">Checking balance and SMS usage…</p>}
+    {usage && <div className="grid gap-3 xl:grid-cols-[minmax(15rem,1fr)_2.5fr]">
+      <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+        <p className="font-medium text-slate-600">Available SMS balance (BDT)</p>
+        <div className="mt-1 text-2xl font-bold tabular-nums text-blue-800">{bdt(usage.balance)}</div>
+        <p className={usage.balanceSource === 'estimated' ? 'text-amber-800' : 'text-slate-500'}>
+          {balanceLabel[usage.balanceSource]}{timestamp && ` · ${timestamp}`}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-blue-100 pt-3">
+          <span className="font-semibold text-slate-700">{modeLabel[usage.masking]}</span>
+          {usage.rate && <span className="font-semibold text-blue-800">{bdt(usage.rate)} / segment</span>}
+        </div>
+      </div>
+      <div className="min-w-0 rounded-xl border border-slate-200">
+        <div className="hidden grid-cols-5 rounded-t-xl bg-slate-50 px-3 py-2.5 text-right font-semibold text-slate-600 sm:grid">
+          <span className="text-left">Period</span><span>SMS sent</span><span>Delivered</span><span>Segments</span><span>Cost (BDT)</span>
+        </div>
+        {([['Today', usage.today], ['This month', usage.month], ['Total', usage.total]] as const).map(([label, row]) =>
+          <div key={label} className="grid grid-cols-2 gap-y-2 border-t border-slate-100 px-3 py-2.5 font-semibold tabular-nums text-slate-800 sm:grid-cols-5 sm:text-right">
+            <div className="col-span-2 text-left sm:col-span-1">{label}</div>
+            <div className="text-blue-700"><span className="font-normal text-slate-500 sm:hidden">Sent </span>{row.sent}</div>
+            <div className="text-emerald-700"><span className="font-normal text-slate-500 sm:hidden">Delivered </span>{row.delivered}</div>
+            <div><span className="font-normal text-slate-500 sm:hidden">Segments </span>{row.segments}</div>
+            <div><span className="font-normal text-slate-500 sm:hidden">Cost </span>{row.estimated > 0 && '≈ '}{bdt(row.cost)}</div>
+          </div>)}
+      </div>
+    </div>}
+    <p className="text-[11px] leading-4 text-slate-500">Sent counts messages accepted by Alpha. Delivered requires confirmation. Costs marked ≈ include estimates based on billable segments. Dates use Dhaka time.</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <span>
+        <span className={conn.status === 'connected' ? 'font-semibold text-emerald-700' : 'font-semibold text-slate-700'}>
+          {conn.status === 'connected' ? 'Last check connected' : conn.status === 'failed' ? 'Connection check failed' : 'Connection not checked'}
+        </span>{conn.message && ` · ${conn.message}`}
+      </span>
+      <span>Test requests used <b>{cfg.requestsUsed}/{cfg.maxRequests}</b> · Remaining <b>{cfg.remaining}</b></span>
+    </div>
+  </section>;
+}
 
 export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: (m: string) => void }) {
   const [cfg, setCfg] = useState<SmsConfig | null>(null);
@@ -42,12 +126,11 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
   };
 
   if (!cfg) return <Card className="p-6 text-xs text-slate-500">Loading SMS settings…</Card>;
-  const conn = cfg.connection;
   const goingLive = mode === 'live' && cfg.mode !== 'live';
 
   return (
     <div className="space-y-6">
-      <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl space-y-5">
+      <Card className="p-4 sm:p-5 border-slate-200/80 shadow-sm rounded-xl space-y-4">
         <div>
           <h3 className="text-base font-bold text-slate-900">SMS Provider Configuration</h3>
           <p className="text-xs text-slate-500">Notification Settings · financial transaction messages are sent through Alpha SMS.</p>
@@ -87,18 +170,7 @@ export function SmsConfiguration({ orgId = 1, toast }: { orgId?: number; toast: 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-lg bg-slate-50 p-3">
-            <div className="text-slate-500">Connection status</div>
-            <div className={`text-sm font-bold ${conn.status === 'connected' ? 'text-emerald-600' : conn.status === 'failed' ? 'text-red-600' : 'text-slate-600'}`}>
-              {conn.status === 'connected' ? 'Connected' : conn.status === 'failed' ? 'Failed' : 'Not checked'}
-            </div>
-            {conn.message && <div className="text-[11px] text-slate-500">{conn.message}</div>}
-          </div>
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Available SMS balance</div><div className="text-lg font-bold">{cfg.balance || '—'}</div><div className="text-[11px] text-slate-500">from Alpha, after Check Connection</div></div>
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Test requests used</div><div className="text-lg font-bold">{cfg.requestsUsed}/{cfg.maxRequests}</div></div>
-          <div className="rounded-lg bg-slate-50 p-3"><div className="text-slate-500">Test requests remaining</div><div className="text-lg font-bold">{cfg.remaining}</div></div>
-        </div>
+        <SmsUsagePanel key={orgId} orgId={orgId} cfg={cfg} />
       </Card>
 
       <Card className="p-6 border-slate-200/80 shadow-sm rounded-xl space-y-5">
