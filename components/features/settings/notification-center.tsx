@@ -1,5 +1,5 @@
 "use client";
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {RefreshCw, Save, Send, ShieldAlert} from 'lucide-react';
 import {Card} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -44,36 +44,55 @@ export function NotificationCenter({toast}: {toast: Toast}) {
 }
 
 function Tile({label, value, hint, tone}: {label: string; value: React.ReactNode; hint?: string; tone?: string}) {
-  return <div className="rounded-lg bg-slate-50 p-3"><div className="text-[11px] text-slate-500">{label}</div><div className={`text-lg font-bold ${tone || ''}`}>{value}</div>{hint && <div className="text-[11px] text-slate-500">{hint}</div>}</div>;
+  return <div className="min-w-0 rounded-lg bg-slate-50 p-3"><div className="break-words text-[11px] text-slate-500">{label}</div><div className={`mt-1 break-words text-lg font-bold ${tone || ''}`}>{value}</div>{hint && <div className="break-words text-[11px] text-slate-500">{hint}</div>}</div>;
 }
 
 function Overview({toast}: {toast: Toast}) {
   const [o, setO] = useState<any>(null);
-  const load = useCallback(() => { fetchNotifyOverview().then(setO).catch((e) => toast(err(e))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  useEffect(load, [load]);
+  const [loading, setLoading] = useState(false);
+  const loadingRef = useRef(false);
+  const load = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    setLoading(true);
+    try { setO(await fetchNotifyOverview()); } catch (e) { toast(err(e)); } finally { loadingRef.current = false; setLoading(false); }
+  }, [toast]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 30000);
+    return () => window.clearInterval(timer);
+  }, [load]);
   if (!o) return <Card className="p-6 text-xs text-slate-500">Loading overview…</Card>;
-  const conn = o.sms.connection.status;
+  const usage = o.usage || {};
+  const total = usage.total || {};
+  const today = usage.today || {};
+  const month = usage.month || {};
+  const smsStatus = o.sms.connection.status === 'connected' ? 'Connected' : o.sms.connection.status === 'failed' ? 'Unavailable' : 'Not verified';
+  const gmailStatus = o.email.verification === 'verified' ? 'Connected' : o.email.verification === 'unavailable' ? 'Unavailable' : 'Not verified';
+  const statusTone = (value: string) => value === 'Connected' ? 'text-emerald-600' : value === 'Unavailable' ? 'text-red-600' : 'text-slate-600';
   const mode = o.mode === 'live' ? 'LIVE to real recipients' : o.mode === 'test' ? (o.sms.testRouting === 'approved' ? 'Test Mode: real SMS to approved numbers only' : 'Test Mode (your test contacts only)') : 'Disabled — nothing is sent';
+  const money = (value: unknown) => value == null ? '—' : `৳${Number(value).toLocaleString('en-BD', {minimumFractionDigits: 2, maximumFractionDigits: 4})}`;
   return (
     <Card className="p-5 space-y-4">
       <div className={`rounded-lg p-3 text-sm font-bold ${o.mode === 'live' ? 'bg-red-50 text-red-700' : o.mode === 'test' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700'}`} data-testid="mode-banner">Current sending mode: {mode}</div>
       {o.warnings?.map((warning: string) => <div key={warning} className="flex gap-2 text-sm text-amber-800"><ShieldAlert size={16} />{warning}</div>)}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Tile label="SMS provider (Alpha)" value={conn === 'connected' ? 'Connected' : conn === 'failed' ? 'Failed' : 'Not checked'} tone={conn === 'connected' ? 'text-emerald-600' : conn === 'failed' ? 'text-red-600' : ''} />
-        <Tile label={o.email.name || "Email provider"} value={o.email.configured ? 'Configured' : 'Not configured'} tone={o.email.configured ? 'text-emerald-600' : 'text-slate-600'} hint={o.email.configured ? '' : 'Email credentials missing'} />
-        <Tile label="SMS balance" value={o.sms.balance || '—'} hint="from the last connection check" />
-        <Tile label="Test SMS requests" value={`${o.sms.requestsUsed}/${o.sms.maxRequests}`} hint={`${o.sms.remaining} remaining`} />
-        <Tile label="Accepted today" value={o.today.submitted} />
-        <Tile label="SMS delivered today" value={o.today.deliveredSms} hint="only when a delivery check confirms it" />
-        <Tile label="Failed today" value={o.today.failed} tone={o.today.failed ? 'text-red-600' : ''} />
-        <Tile label="Delivery unknown today" value={o.today.unknown} />
-        <Tile label="Pending now" value={o.pendingAll} />
-        <Tile label="Not sent today" value={o.today.skipped} />
-        <Tile label="SMS segments today" value={o.estimatedSegments.today} hint="estimated credit use" />
-        <Tile label="SMS segments this month" value={o.estimatedSegments.month} hint="estimated credit use" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Tile label="Alpha SMS connection" value={smsStatus} tone={statusTone(smsStatus)} hint={o.sms.connection.message || 'Read-only balance check'} />
+        <Tile label="Gmail API connection" value={gmailStatus} tone={statusTone(gmailStatus)} hint="Token and Gmail API verification" />
+        <Tile label="SMS enabled" value={o.smsActive ? 'Enabled' : 'Disabled'} tone={o.smsActive ? 'text-emerald-600' : 'text-slate-600'} />
+        <Tile label="Email enabled" value={o.emailActive ? 'Enabled' : 'Disabled'} tone={o.emailActive ? 'text-emerald-600' : 'text-slate-600'} />
+        <Tile label="Available SMS balance" value={money(usage.balance)} hint={usage.balanceSource === 'estimated' ? 'Estimated from last verified balance' : usage.balanceSource === 'verified' ? 'Verified by Alpha' : 'Last available value'} />
+        <Tile label="SMS sent today" value={today.sent ?? 0} hint={`${today.segments ?? 0} billable segments · ${money(today.cost)}`} />
+        <Tile label="SMS sent this month" value={month.sent ?? 0} hint={`${month.segments ?? 0} billable segments · ${money(month.cost)}`} />
+        <Tile label="Total SMS sent" value={total.sent ?? 0} hint={`Total cost ${money(total.cost)}`} />
+        <Tile label="Emails sent today" value={o.email.today ?? 0} />
+        <Tile label="Emails sent this month" value={o.email.month ?? 0} />
+        <Tile label="Total emails sent" value={o.email.total ?? 0} hint="Accepted by Gmail API" />
+        <Tile label="Confirmed SMS deliveries" value={today.delivered ?? 0} hint="Provider-confirmed only" />
       </div>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={load}><RefreshCw size={13} className="mr-1" />Refresh</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw size={13} className="mr-1" />{loading ? 'Refreshing…' : 'Refresh'}</Button>
+        {o.syncedAt && <span className="text-[11px] text-slate-500">Last synchronized {new Date(o.syncedAt).toLocaleString()}</span>}
         {o.pendingAll > 0 && <Button size="sm" onClick={() => processQueuedNotifications().then(() => load()).catch((e) => toast(err(e)))}>Send queued now</Button>}
       </div>
     </Card>

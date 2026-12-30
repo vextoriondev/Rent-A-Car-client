@@ -527,6 +527,13 @@ body{background:#f0f4f9!important}
   .content [style*="justify-content: space-between"] > *{min-width:0}
   .content .btn-primary-blue,.content .btn-reset{max-width:100%}
   .content .flex:not(.flex-col):not(.flex-nowrap):not(.table-responsive-container *){flex-wrap:wrap}
+  .content > *{min-width:0;max-width:100%}
+  .content [style*="grid-template-columns: 90px 1fr 100px auto"]{grid-template-columns:72px minmax(0,1fr) 70px auto!important}
+  .content [style*="display: flex"] > button{min-width:0;max-width:100%}
+}
+@media (min-width:641px) and (max-width:800px){
+  .content > *{min-width:0;max-width:100%}
+  .content [style*="display: flex"] > button{min-width:0;max-width:100%}
 }
 @media print{
   .sidebar,.topbar,.toast,.mobile-close,.no-print{display:none!important}
